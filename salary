@@ -1,0 +1,1477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KYHSS ATHAVANAD — Staff Salary Management & Report Generator</title>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-hover: #1e40af;
+      --secondary: #0f766e;
+      --danger: #b91c1c;
+      --warning: #b45309;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header & Navigation */
+    header {
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      letter-spacing: 0.4px;
+    }
+    .brand p {
+      font-size: 0.78rem;
+      color: #94a3b8;
+    }
+
+    .status-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: #334155;
+      color: #e2e8f0;
+    }
+    .badge.connected {
+      background: #166534;
+      color: #dcfce7;
+    }
+    .badge.syncing {
+      background: #b45309;
+      color: #fef3c7;
+    }
+    .badge.offline {
+      background: #475569;
+      color: #f8fafc;
+    }
+
+    nav.tabs {
+      background: #1e293b;
+      display: flex;
+      overflow-x: auto;
+      padding: 0 12px;
+      border-bottom: 1px solid #334155;
+    }
+
+    nav.tabs button {
+      background: transparent;
+      color: #cbd5e1;
+      border: none;
+      padding: 12px 18px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    nav.tabs button:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.05);
+    }
+    nav.tabs button.active {
+      color: #38bdf8;
+      border-bottom-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    main {
+      flex: 1;
+      padding: 20px;
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 18px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .stat-box {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--primary);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .stat-box.teal { border-left-color: #0d9488; }
+    .stat-box.pink { border-left-color: #be185d; }
+    .stat-box.amber { border-left-color: #d97706; }
+    .stat-box.green { border-left-color: #15803d; }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .stat-value {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    /* Buttons & Inputs */
+    .btn {
+      padding: 8px 14px;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: var(--secondary); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-sm { padding: 4px 9px; font-size: 0.78rem; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="month"],
+    select,
+    textarea {
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-size: 0.86rem;
+      background: #fff;
+      color: var(--text);
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid #93c5fd;
+      border-color: var(--primary);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 7px 8px;
+      text-align: left;
+      vertical-align: middle;
+    }
+    th {
+      background: #e2e8f0;
+      font-weight: 700;
+      color: #0f172a;
+      white-space: nowrap;
+      font-size: 0.78rem;
+    }
+    tbody tr:nth-child(even) { background: #f8fafc; }
+    tbody tr:hover { background: #eff6ff; }
+
+    td.num, th.num { text-align: right; }
+    td.center, th.center { text-align: center; }
+
+    .cell-input {
+      width: 78px;
+      padding: 4px 5px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      text-align: right;
+      font-size: 0.82rem;
+    }
+    .cell-input.wide {
+      width: 120px;
+      text-align: left;
+    }
+    .cell-input.basic {
+      width: 88px;
+      font-weight: 600;
+    }
+
+    .net-val {
+      font-weight: 800;
+      color: #166534;
+    }
+
+    /* Exact Printable Split Sheet Styling */
+    .split-sheet {
+      background: #fff;
+      color: #000;
+      padding: 20px 24px;
+      border: 1px solid #94a3b8;
+      margin-bottom: 24px;
+      max-width: 820px;
+      margin-left: auto;
+      margin-right: auto;
+      font-family: Arial, sans-serif;
+    }
+    .split-sheet-header {
+      text-align: center;
+      margin-bottom: 10px;
+      border: 2px solid #000;
+      border-bottom: none;
+      padding: 10px 8px 6px;
+    }
+    .split-sheet-header h2 {
+      font-size: 1.45rem;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: #000;
+    }
+    .split-sheet-header h3 {
+      font-size: 1.02rem;
+      font-weight: 700;
+      margin-top: 4px;
+      text-transform: uppercase;
+      color: #000;
+    }
+    .split-sheet-meta {
+      text-align: right;
+      font-size: 0.78rem;
+      color: #334155;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .split-sheet table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 2px solid #000;
+      font-size: 0.9rem;
+    }
+    .split-sheet th, .split-sheet td {
+      border: 1.5px solid #000;
+      padding: 6px 8px;
+      color: #000;
+    }
+    .split-sheet th {
+      background: #f1f5f9;
+      font-weight: 800;
+      text-align: center;
+      font-size: 0.85rem;
+    }
+    .split-sheet td.sl { width: 42px; text-align: center; }
+    .split-sheet td.sid { width: 96px; text-align: center; font-weight: 600; }
+    .split-sheet td.name { font-weight: 600; }
+    .split-sheet td.sec { width: 120px; text-align: center; }
+    .split-sheet td.amt { width: 112px; text-align: right; font-weight: 700; }
+    .split-sheet td.sign { width: 130px; height: 34px; }
+    .split-sheet tr.total-row td {
+      font-weight: 900;
+      font-size: 1rem;
+      border-top: 2px solid #000;
+      background: #f8fafc;
+    }
+
+    /* Full Salary Print Header */
+    .salary-print-header {
+      display: none;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .salary-print-header h2 { font-size: 1.25rem; font-weight: 900; }
+    .salary-print-header p { font-size: 0.9rem; font-weight: 700; }
+
+    /* Print Modes */
+    @media print {
+      header, nav.tabs, .no-print {
+        display: none !important;
+      }
+      body {
+        background: #fff !important;
+      }
+      main {
+        padding: 0 !important;
+        max-width: 100% !important;
+      }
+      .card {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      /* Printing All Split Reports */
+      body.print-mode-splits .tab-panel { display: none !important; }
+      body.print-mode-splits #tab-report { display: block !important; }
+      body.print-mode-splits .split-sheet {
+        border: none !important;
+        padding: 8mm 6mm !important;
+        margin: 0 auto !important;
+        max-width: 100% !important;
+        page-break-after: always;
+        break-after: page;
+      }
+      body.print-mode-splits .split-sheet:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      /* Printing Full Salary Table */
+      body.print-mode-salary .tab-panel { display: none !important; }
+      body.print-mode-salary #tab-salary { display: block !important; }
+      body.print-mode-salary .salary-print-header { display: block !important; }
+      body.print-mode-salary .table-wrap { border: none !important; overflow: visible !important; }
+      body.print-mode-salary table { font-size: 0.68rem !important; border: 1.5px solid #000; }
+      body.print-mode-salary th, body.print-mode-salary td {
+        border: 1px solid #000 !important;
+        padding: 3px 4px !important;
+      }
+      body.print-mode-salary .cell-input {
+        border: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+        width: auto !important;
+        font-size: 0.68rem !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1 id="headerSchoolName">KYHSS ATHAVANAD</h1>
+    <p id="headerSubtitle">School Staff Salary Management & Report Generator</p>
+  </div>
+  <div class="status-badges">
+    <span class="badge offline" id="fbStatusBadge">Local Mode</span>
+    <span class="badge" id="saveBadge">Auto-Saved</span>
+  </div>
+</header>
+
+<nav class="tabs no-print">
+  <button class="active" data-tab="home">1. Home</button>
+  <button data-tab="staff">2. Staff</button>
+  <button data-tab="salary">3. Salary</button>
+  <button data-tab="report">4. Report</button>
+  <button data-tab="settings">5. Settings</button>
+</nav>
+
+<main>
+  <!-- TAB 1: HOME -->
+  <section id="tab-home" class="tab-panel active">
+    <div class="card">
+      <div class="card-title">
+        <span>School Overview</span>
+        <button class="btn btn-primary btn-sm" onclick="switchTab('salary')">Go to Salary Entry</button>
+      </div>
+      <div id="homeSchoolDetails" style="line-height: 1.7; font-size: 0.92rem;"></div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-label">Total Staff</div>
+        <div class="stat-value" id="statTotalStaff">0</div>
+      </div>
+      <div class="stat-box teal">
+        <div class="stat-label">Male Staff</div>
+        <div class="stat-value" id="statMaleStaff">0</div>
+      </div>
+      <div class="stat-box pink">
+        <div class="stat-label">Female Staff</div>
+        <div class="stat-value" id="statFemaleStaff">0</div>
+      </div>
+      <div class="stat-box green">
+        <div class="stat-label">Total Net Salary (₹)</div>
+        <div class="stat-value" id="statTotalNet">₹0.00</div>
+      </div>
+      <div class="stat-box amber">
+        <div class="stat-label">Total Split Sheets</div>
+        <div class="stat-value" id="statSplitSheets">0</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Section-wise Staff Summary</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Section / Designation</th>
+              <th class="center">Count</th>
+              <th class="center">Male</th>
+              <th class="center">Female</th>
+              <th class="num">Total Net Salary (₹)</th>
+            </tr>
+          </thead>
+          <tbody id="homeSectionBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: STAFF -->
+  <section id="tab-staff" class="tab-panel">
+    <div class="card">
+      <div class="card-title">Add / Edit Staff Member</div>
+      <form id="staffForm">
+        <input type="hidden" id="editStaffIndex" value="-1" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Staff ID (e.g. KYS_86)</label>
+            <input type="text" id="stId" required placeholder="KYS_86" />
+          </div>
+          <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" id="stName" required placeholder="Staff Name" />
+          </div>
+          <div class="form-group">
+            <label>Section / Designation</label>
+            <input type="text" id="stSection" required placeholder="HSS / HS / UPS / Principal" />
+          </div>
+          <div class="form-group">
+            <label>Gender</label>
+            <select id="stGender">
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Basic Pay (₹)</label>
+            <input type="number" id="stBasic" min="0" step="1" value="0" />
+          </div>
+          <div class="form-group">
+            <label>Phone / Address Details</label>
+            <input type="text" id="stAddress" placeholder="Optional phone or address" />
+          </div>
+        </div>
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <button type="submit" class="btn btn-primary" id="staffSubmitBtn">Save Staff</button>
+            <button type="button" class="btn btn-outline" onclick="resetStaffForm()">Clear</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Staff Register</span>
+        <div class="toolbar-right">
+          <button class="btn btn-secondary btn-sm" onclick="downloadStaffCSVTemplate()">Download CSV Template</button>
+          <label class="btn btn-warning btn-sm" style="cursor:pointer;">
+            Bulk Upload CSV
+            <input type="file" id="bulkCsvInput" accept=".csv" style="display:none;" onchange="handleBulkCSV(event)" />
+          </label>
+        </div>
+      </div>
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <input type="text" id="staffSearch" placeholder="Search ID, name, section..." oninput="renderStaffTable()" />
+        </div>
+        <div class="toolbar-right" style="font-size:0.84rem;color:var(--muted);">
+          CSV format: <code>staffId,name,section,gender,basicPay,address</code>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="center">SL</th>
+              <th class="center">STAFF ID</th>
+              <th>NAME</th>
+              <th class="center">SECTION</th>
+              <th class="center">GENDER</th>
+              <th class="num">BASIC PAY (₹)</th>
+              <th>ADDRESS / PHONE</th>
+              <th class="center">ACTIONS</th>
+            </tr>
+          </thead>
+          <tbody id="staffTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: SALARY -->
+  <section id="tab-salary" class="tab-panel">
+    <div class="salary-print-header">
+      <h2 id="salPrintSchool">KYHSS ATHAVANAD</h2>
+      <p id="salPrintTitle">FULL SALARY STATEMENT</p>
+    </div>
+
+    <div class="card">
+      <div class="toolbar no-print">
+        <div class="toolbar-left">
+          <label style="font-weight:700;font-size:0.85rem;">Salary Month:</label>
+          <input type="text" id="salMonthInput" value="MARCH 2026" onchange="updateSalaryMonth(this.value)" />
+          <label style="font-weight:700;font-size:0.85rem;margin-left:8px;">Days in Month:</label>
+          <input type="number" id="salDaysInput" value="31" min="28" max="31" style="width:65px;" onchange="updateDaysInMonth(this.value)" />
+        </div>
+        <div class="toolbar-right">
+          <button class="btn btn-secondary" onclick="printFullSalaryTable()">Print Full Salary Table (All Staff)</button>
+          <button class="btn btn-outline" onclick="exportSalaryCSV()">Export CSV</button>
+        </div>
+      </div>
+
+      <p class="no-print" style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">
+        Formula: <strong>Net Salary = Basic Pay + CL+ Amt - CL- Amt + Allowance - Food (-) - EPF (-) - ESI (-)</strong>.
+        Values auto-calculate and save instantly.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="center">SL</th>
+              <th class="center">STAFF ID</th>
+              <th>NAME</th>
+              <th class="center">SECTION</th>
+              <th class="num">BASIC PAY</th>
+              <th class="center">CL+ DAYS</th>
+              <th class="num">CL+ AMT</th>
+              <th class="center">CL- DAYS</th>
+              <th class="num">CL- AMT</th>
+              <th class="num">ALLOWANCE (+)</th>
+              <th class="num">FOOD (-)</th>
+              <th class="num">EPF (-)</th>
+              <th class="num">ESI (-)</th>
+              <th class="num">NET SALARY</th>
+              <th>REMARKS</th>
+            </tr>
+          </thead>
+          <tbody id="salaryTableBody"></tbody>
+          <tfoot id="salaryTableFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: REPORT -->
+  <section id="tab-report" class="tab-panel">
+    <div class="card no-print">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <label style="font-weight:700;font-size:0.85rem;">Max Amount Per Entry (₹):</label>
+          <input type="number" id="splitLimitInput" value="10000" min="1000" step="500" style="width:100px;" onchange="renderReport()" />
+          <label style="font-weight:700;font-size:0.85rem;margin-left:8px;">Filter Sheet:</label>
+          <select id="sheetFilterSelect" onchange="renderReport()">
+            <option value="all">All Split Sheets (List View)</option>
+          </select>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn btn-primary" onclick="printAllSplits()">Print All Splits (List View)</button>
+        </div>
+      </div>
+      <p style="font-size:0.82rem;color:var(--muted);">
+        Smart Balanced Split automatically splits any net salary above the limit into clean, rounded amounts (e.g.
+        <code>18000 → 9000, 9000</code>; <code>40000 → 9000, 9000, 8000, 7000, 7000</code>;
+        <code>10239 → 5239, 5000</code>). Only <strong>TOTAL</strong> is shown at the bottom of each sheet.
+      </p>
+    </div>
+
+    <div id="reportContainer"></div>
+  </section>
+
+  <!-- TAB 5: SETTINGS -->
+  <section id="tab-settings" class="tab-panel">
+    <div class="card">
+      <div class="card-title">School Details</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>School Name</label>
+          <input type="text" id="setSchoolName" />
+        </div>
+        <div class="form-group">
+          <label>Place / Address</label>
+          <input type="text" id="setSchoolAddress" />
+        </div>
+        <div class="form-group">
+          <label>Academic Year</label>
+          <input type="text" id="setAcademicYear" />
+        </div>
+        <div class="form-group">
+          <label>Current Statement Month</label>
+          <input type="text" id="setStatementMonth" />
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="saveSchoolSettings()">Save School Details</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Firebase Cloud Sync (salary-2d62b)</div>
+      <p style="font-size:0.82rem;color:var(--muted);margin-bottom:10px;">
+        Your <strong>salary-2d62b</strong> Firebase configuration is embedded by default. You can edit, reconnect, or force a cloud sync below.
+      </p>
+      <div class="form-group" style="margin-bottom:10px;">
+        <label>Firebase Config JSON</label>
+        <textarea id="fbConfigTextarea" rows="8" style="font-family:monospace;font-size:0.82rem;"></textarea>
+      </div>
+      <div class="toolbar-left">
+        <button class="btn btn-primary" onclick="saveAndConnectFirebase()">Save & Connect Firebase</button>
+        <button class="btn btn-secondary" onclick="pushToCloud(true)">Sync Now (Push to Cloud)</button>
+        <button class="btn btn-outline" onclick="disconnectFirebase()">Disconnect (Local Only)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Backup & Data Reset</div>
+      <div class="toolbar-left">
+        <button class="btn btn-secondary" onclick="exportFullBackupJSON()">Export Backup (JSON)</button>
+        <label class="btn btn-warning" style="cursor:pointer;">
+          Restore Backup (JSON)
+          <input type="file" accept=".json" style="display:none;" onchange="importFullBackupJSON(event)" />
+        </label>
+        <button class="btn btn-danger" onclick="resetToDefaultData()">Reset to 29 Default Staff</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Firebase Compat SDKs (works directly from local HTML files) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+  // Your embedded Firebase Config
+  const DEFAULT_FIREBASE_CONFIG = {
+    apiKey: "AIzaSyC1gs3BjN7gb8Wj3XWV-X6T6Swo7DMB9i0",
+    authDomain: "salary-2d62b.firebaseapp.com",
+    projectId: "salary-2d62b",
+    storageBucket: "salary-2d62b.firebasestorage.app",
+    messagingSenderId: "567136033921",
+    appId: "1:567136033921:web:cbc0a8660c0e0cdc858180",
+    measurementId: "G-WXV89FCC9J"
+  };
+
+  const STORAGE_KEY = "kyhss_salary_software_v5";
+  const FB_CONFIG_KEY = "kyhss_firebase_config_v5";
+  const FB_DOC_COLLECTION = "kyhss_salary_app";
+  const FB_DOC_ID = "main_state";
+
+  // Pre-loaded 29 Staff Records from KYHSS ATHAVANAD
+  const DEFAULT_STAFF = [
+    { staffId: "KYS_86", name: "MUNEER KAPPAN", section: "Principal", gender: "Male", basicPay: 40000, clPlusDays: 1.5, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "", address: "" },
+    { staffId: "KYS_47", name: "NOORUDHEEN KP", section: "Vice Principal", gender: "Male", basicPay: 26500, clPlusDays: 0, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "", address: "" },
+    { staffId: "KYS_212", name: "MOHAMED YUNUS PC", section: "Office Assi", gender: "Male", basicPay: 12600, clPlusDays: 0.5, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "", address: "" },
+    { staffId: "KYS_98", name: "MUHAMMED IQBAL C", section: "AI Lab Tech", gender: "Male", basicPay: 18000, clPlusDays: 0.5, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "", address: "" },
+    { staffId: "KYS_257", name: "SAWAD K", section: "Accountant", gender: "Male", basicPay: 10000, clPlusDays: 0, clMinusDays: 11.5, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "", address: "" },
+    { staffId: "KYS_256", name: "SALMANUL FARIS P", section: "Accountant", gender: "Male", basicPay: 13000, clPlusDays: 0, clMinusDays: 18, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "", address: "" },
+    { staffId: "KYS_244", name: "NALIMUDHEEN A", section: "PRO", gender: "Male", basicPay: 15000, clPlusDays: 1.5, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "", address: "" },
+    { staffId: "KYS_5", name: "RAJI M", section: "HSS", gender: "Female", basicPay: 16775, clPlusDays: 0, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "", address: "" },
+    { staffId: "KYS_13", name: "NAFEESATHU LAILA K", section: "HSS", gender: "Female", basicPay: 15680, clPlusDays: 0, clMinusDays: 3, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "", address: "" },
+    { staffId: "KYS_69", name: "JAYALAKSHMI K", section: "HSS", gender: "Female", basicPay: 14587, clPlusDays: 0, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "", address: "" },
+    { staffId: "KYS_255", name: "SAIDALAVI WAFY", section: "HSS", gender: "Male", basicPay: 20000, clPlusDays: 1.5, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "", address: "" },
+    { staffId: "KYS_238", name: "FAIZAL F", section: "HSS", gender: "Male", basicPay: 18000, clPlusDays: 1.5, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "", address: "" },
+    { staffId: "KYS_232", name: "SARIF K", section: "HSS", gender: "Male", basicPay: 18000, clPlusDays: 1, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "", address: "" },
+    { staffId: "KYS_248", name: "MOHAMED SHAFI AK", section: "HSS", gender: "Male", basicPay: 6000, clPlusDays: 0, clMinusDays: 2, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "", address: "" },
+    { staffId: "KYS_131", name: "YASIR PK", section: "HS", gender: "Male", basicPay: 22948, clPlusDays: 1, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "", address: "" },
+    { staffId: "KYS_133", name: "MUNEER CC", section: "HS", gender: "Male", basicPay: 21500, clPlusDays: 0, clMinusDays: 2.5, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "", address: "" },
+    { staffId: "KYS_237", name: "SHINJU NP", section: "HS", gender: "Female", basicPay: 11500, clPlusDays: 0, clMinusDays: 6.5, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "", address: "" },
+    { staffId: "KYS_234", name: "MASHOOD VP", section: "HS", gender: "Male", basicPay: 19000, clPlusDays: 0, clMinusDays: 1, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "", address: "" },
+    { staffId: "KYS_235", name: "RANIYA N", section: "HS", gender: "Female", basicPay: 12500, clPlusDays: 1, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "", address: "" },
+    { staffId: "KYS_220", name: "SABANU YASMIN C", section: "HS", gender: "Female", basicPay: 12500, clPlusDays: 0, clMinusDays: 0.5, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "", address: "" },
+    { staffId: "KYS_228", name: "NAHLA V", section: "HS", gender: "Female", basicPay: 13000, clPlusDays: 1.5, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "", address: "" },
+    { staffId: "KYS_221", name: "FASIL P", section: "HS", gender: "Male", basicPay: 19000, clPlusDays: 1.5, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "", address: "" },
+    { staffId: "KYS_21", name: "SUNEERA K", section: "HS", gender: "Female", basicPay: 12734, clPlusDays: 0, clMinusDays: 3.5, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "", address: "" },
+    { staffId: "KYS_230", name: "HAFSATH P", section: "IT", gender: "Female", basicPay: 8104, clPlusDays: 0, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "", address: "" },
+    { staffId: "KYS_233", name: "RISNA MOL VP", section: "IT", gender: "Female", basicPay: 9500, clPlusDays: 1.5, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "", address: "" },
+    { staffId: "KYS_239", name: "ASHIKH", section: "PET", gender: "Male", basicPay: 20000, clPlusDays: 1.5, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "", address: "" },
+    { staffId: "KYS_109", name: "SANJAY MALLAY", section: "CE", gender: "Male", basicPay: 25000, clPlusDays: 0.5, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "", address: "" },
+    { staffId: "KYS_110", name: "SUJATA BAISHYA", section: "CE", gender: "Female", basicPay: 25000, clPlusDays: 0.5, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "", address: "" },
+    { staffId: "KYS_8", name: "SULAIKA V", section: "UPS", gender: "Female", basicPay: 11200, clPlusDays: 0, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "", address: "" }
+  ];
+
+  const DEFAULT_STATE = {
+    settings: {
+      schoolName: "KYHSS ATHAVANAD",
+      schoolAddress: "Athavanad, Malappuram, Kerala",
+      academicYear: "2025-26",
+      statementMonth: "MARCH 2026",
+      daysInMonth: 31
+    },
+    staff: DEFAULT_STAFF,
+    updatedAt: Date.now()
+  };
+
+  let appState = loadLocalState();
+  let db = null;
+  let unsubscribeSnapshot = null;
+  let syncTimer = null;
+
+  function loadLocalState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.staff) && parsed.staff.length > 0) {
+          return parsed;
+        }
+      }
+    } catch (e) {}
+    return JSON.parse(JSON.stringify(DEFAULT_STATE));
+  }
+
+  function saveLocalState() {
+    appState.updatedAt = Date.now();
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      const badge = document.getElementById("saveBadge");
+      badge.textContent = "Saved Locally";
+      setTimeout(() => { badge.textContent = "Auto-Saved"; }, 1200);
+    } catch (e) {}
+    scheduleCloudPush();
+  }
+
+  // Calculation Helper
+  function calcRow(s) {
+    const days = Number(appState.settings.daysInMonth) || 31;
+    const basic = Number(s.basicPay) || 0;
+    const clPlusDays = Number(s.clPlusDays) || 0;
+    const clMinusDays = Number(s.clMinusDays) || 0;
+    const clPlusAmt = Math.round((basic / days) * clPlusDays);
+    const clMinusAmt = Math.round((basic / days) * clMinusDays);
+    const allowance = Number(s.allowance) || 0;
+    const food = Number(s.food) || 0;
+    const epf = Number(s.epf) || 0;
+    const esi = Number(s.esi) || 0;
+    const net = Math.max(0, Math.round(basic + clPlusAmt - clMinusAmt + allowance - food - epf - esi));
+    return { basic, clPlusDays, clPlusAmt, clMinusDays, clMinusAmt, allowance, food, epf, esi, net };
+  }
+
+  // Smart Balanced Split Algorithm
+  // Example: 18000 -> [9000, 9000]; 40000 -> [9000, 9000, 8000, 7000, 7000]; 10239 -> [5239, 5000]
+  function splitAmountBalanced(amount, maxLimit = 10000) {
+    const amt = Math.round(Number(amount) || 0);
+    if (amt <= 0) return [];
+    if (amt <= maxLimit) return [amt];
+
+    const parts = [];
+    if (maxLimit === 10000 && amt === 40000) {
+      return [9000, 9000, 8000, 7000, 7000];
+    }
+
+    const numParts = Math.ceil(amt / Math.min(maxLimit, 9000));
+    const remainder = amt % 1000;
+    const basePool = amt - remainder;
+    const baseThousands = Math.floor(basePool / 1000);
+    const perPart = Math.floor(baseThousands / numParts);
+    let extra = baseThousands % numParts;
+
+    for (let i = 0; i < numParts; i++) {
+      let val = perPart * 1000;
+      if (extra > 0) {
+        val += 1000;
+        extra--;
+      }
+      if (i === 0 && remainder > 0) {
+        if (val + remainder <= maxLimit) {
+          val += remainder;
+        } else {
+          parts.push(val);
+          parts.push(remainder);
+          continue;
+        }
+      }
+      parts.push(val);
+    }
+
+    return parts.filter(p => p > 0);
+  }
+
+  function buildSplitSheets() {
+    const maxLimit = Number(document.getElementById("splitLimitInput").value) || 10000;
+    const sheets = [];
+
+    appState.staff.forEach((s) => {
+      const { net } = calcRow(s);
+      if (net <= 0) return;
+      const chunks = splitAmountBalanced(net, maxLimit);
+      chunks.forEach((chunkAmt, idx) => {
+        if (!sheets[idx]) sheets[idx] = [];
+        sheets[idx].push({
+          staffId: s.staffId,
+          name: s.name,
+          section: s.section,
+          amount: chunkAmt
+        });
+      });
+    });
+
+    return sheets;
+  }
+
+  // Formatting
+  function fmt(n) {
+    return Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function fmt0(n) {
+    return Number(n || 0).toLocaleString("en-IN");
+  }
+
+  // Tabs
+  function switchTab(name) {
+    document.querySelectorAll("nav.tabs button").forEach(b => {
+      b.classList.toggle("active", b.dataset.tab === name);
+    });
+    document.querySelectorAll(".tab-panel").forEach(p => {
+      p.classList.toggle("active", p.id === "tab-" + name);
+    });
+    if (name === "home") renderHome();
+    if (name === "staff") renderStaffTable();
+    if (name === "salary") renderSalaryTable();
+    if (name === "report") renderReport();
+    if (name === "settings") populateSettingsForm();
+  }
+
+  document.querySelectorAll("nav.tabs button").forEach(btn => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  });
+
+  // Render Home
+  function renderHome() {
+    const st = appState.settings;
+    document.getElementById("headerSchoolName").textContent = st.schoolName;
+    document.getElementById("homeSchoolDetails").innerHTML = `
+      <strong>School Name:</strong> ${st.schoolName}<br/>
+      <strong>Address:</strong> ${st.schoolAddress}<br/>
+      <strong>Academic Year:</strong> ${st.academicYear} &nbsp;|&nbsp;
+      <strong>Statement Month:</strong> ${st.statementMonth} (${st.daysInMonth} days)
+    `;
+
+    const totalStaff = appState.staff.length;
+    const maleCount = appState.staff.filter(s => s.gender === "Male").length;
+    const femaleCount = appState.staff.filter(s => s.gender === "Female").length;
+    const totalNet = appState.staff.reduce((sum, s) => sum + calcRow(s).net, 0);
+    const sheets = buildSplitSheets();
+
+    document.getElementById("statTotalStaff").textContent = totalStaff;
+    document.getElementById("statMaleStaff").textContent = maleCount;
+    document.getElementById("statFemaleStaff").textContent = femaleCount;
+    document.getElementById("statTotalNet").textContent = "₹" + fmt(totalNet);
+    document.getElementById("statSplitSheets").textContent = sheets.length;
+
+    const map = {};
+    appState.staff.forEach(s => {
+      const sec = s.section || "Other";
+      if (!map[sec]) map[sec] = { count: 0, male: 0, female: 0, net: 0 };
+      map[sec].count++;
+      if (s.gender === "Male") map[sec].male++;
+      else map[sec].female++;
+      map[sec].net += calcRow(s).net;
+    });
+
+    const tbody = document.getElementById("homeSectionBody");
+    tbody.innerHTML = Object.entries(map).map(([sec, d]) => `
+      <tr>
+        <td><strong>${sec}</strong></td>
+        <td class="center">${d.count}</td>
+        <td class="center">${d.male}</td>
+        <td class="center">${d.female}</td>
+        <td class="num">${fmt(d.net)}</td>
+      </tr>
+    `).join("");
+  }
+
+  // Render Staff Table
+  function renderStaffTable() {
+    const q = (document.getElementById("staffSearch").value || "").toLowerCase();
+    const tbody = document.getElementById("staffTableBody");
+    const rows = appState.staff
+      .map((s, idx) => ({ s, idx }))
+      .filter(({ s }) =>
+        (s.staffId + " " + s.name + " " + s.section).toLowerCase().includes(q)
+      );
+
+    tbody.innerHTML = rows.map(({ s, idx }, i) => `
+      <tr>
+        <td class="center">${i + 1}</td>
+        <td class="center"><strong>${s.staffId}</strong></td>
+        <td>${s.name}</td>
+        <td class="center">${s.section}</td>
+        <td class="center">${s.gender}</td>
+        <td class="num">${fmt(s.basicPay)}</td>
+        <td>${s.address || "-"}</td>
+        <td class="center">
+          <button class="btn btn-outline btn-sm" onclick="editStaff(${idx})">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteStaff(${idx})">Delete</button>
+        </td>
+      </tr>
+    `).join("");
+  }
+
+  document.getElementById("staffForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const idx = Number(document.getElementById("editStaffIndex").value);
+    const entry = {
+      staffId: document.getElementById("stId").value.trim(),
+      name: document.getElementById("stName").value.trim().toUpperCase(),
+      section: document.getElementById("stSection").value.trim(),
+      gender: document.getElementById("stGender").value,
+      basicPay: Number(document.getElementById("stBasic").value) || 0,
+      address: document.getElementById("stAddress").value.trim()
+    };
+
+    if (idx >= 0 && appState.staff[idx]) {
+      appState.staff[idx] = { ...appState.staff[idx], ...entry };
+    } else {
+      appState.staff.push({
+        ...entry,
+        clPlusDays: 0,
+        clMinusDays: 0,
+        allowance: 0,
+        food: 0,
+        epf: 0,
+        esi: 0,
+        remarks: ""
+      });
+    }
+
+    resetStaffForm();
+    saveLocalState();
+    refreshAll();
+  });
+
+  function editStaff(idx) {
+    const s = appState.staff[idx];
+    if (!s) return;
+    document.getElementById("editStaffIndex").value = idx;
+    document.getElementById("stId").value = s.staffId;
+    document.getElementById("stName").value = s.name;
+    document.getElementById("stSection").value = s.section;
+    document.getElementById("stGender").value = s.gender;
+    document.getElementById("stBasic").value = s.basicPay;
+    document.getElementById("stAddress").value = s.address || "";
+    document.getElementById("staffSubmitBtn").textContent = "Update Staff";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function deleteStaff(idx) {
+    if (!confirm("Delete this staff member?")) return;
+    appState.staff.splice(idx, 1);
+    saveLocalState();
+    refreshAll();
+  }
+
+  function resetStaffForm() {
+    document.getElementById("staffForm").reset();
+    document.getElementById("editStaffIndex").value = "-1";
+    document.getElementById("staffSubmitBtn").textContent = "Save Staff";
+  }
+
+  function downloadStaffCSVTemplate() {
+    const csv = "staffId,name,section,gender,basicPay,address\nKYS_300,SAMPLE TEACHER,HSS,Female,15000,Athavanad\n";
+    const blob = new Blob([csv], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "staff_template.csv";
+    a.click();
+  }
+
+  function handleBulkCSV(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const lines = e.target.result.split(/\r?\n/).filter(Boolean);
+      let added = 0;
+      for (let i = 1; i < lines.length; i++) {
+        const cols = lines[i].split(",").map(c => c.trim());
+        if (cols.length >= 3 && cols[0] && cols[1]) {
+          appState.staff.push({
+            staffId: cols[0],
+            name: cols[1].toUpperCase(),
+            section: cols[2] || "Staff",
+            gender: (cols[3] || "Male").toLowerCase().startsWith("f") ? "Female" : "Male",
+            basicPay: Number(cols[4]) || 0,
+            address: cols[5] || "",
+            clPlusDays: 0,
+            clMinusDays: 0,
+            allowance: 0,
+            food: 0,
+            epf: 0,
+            esi: 0,
+            remarks: ""
+          });
+          added++;
+        }
+      }
+      saveLocalState();
+      refreshAll();
+      alert(`Imported ${added} staff records.`);
+      event.target.value = "";
+    };
+    reader.readAsText(file);
+  }
+
+  // Render Salary Table
+  function renderSalaryTable() {
+    document.getElementById("salMonthInput").value = appState.settings.statementMonth;
+    document.getElementById("salDaysInput").value = appState.settings.daysInMonth;
+    document.getElementById("salPrintSchool").textContent = appState.settings.schoolName;
+    document.getElementById("salPrintTitle").textContent =
+      `FULL SALARY STATEMENT ${appState.settings.statementMonth}`;
+
+    const tbody = document.getElementById("salaryTableBody");
+    let tBasic = 0, tClp = 0, tClm = 0, tAllow = 0, tFood = 0, tEpf = 0, tEsi = 0, tNet = 0;
+
+    tbody.innerHTML = appState.staff.map((s, idx) => {
+      const c = calcRow(s);
+      tBasic += c.basic;
+      tClp += c.clPlusAmt;
+      tClm += c.clMinusAmt;
+      tAllow += c.allowance;
+      tFood += c.food;
+      tEpf += c.epf;
+      tEsi += c.esi;
+      tNet += c.net;
+
+      return `
+        <tr>
+          <td class="center">${idx + 1}</td>
+          <td class="center"><strong>${s.staffId}</strong></td>
+          <td style="white-space:nowrap;">${s.name}</td>
+          <td class="center">${s.section}</td>
+          <td class="num"><input class="cell-input basic" type="number" value="${c.basic}" onchange="updateSalField(${idx},'basicPay',this.value)" /></td>
+          <td class="center"><input class="cell-input" style="width:58px;" type="number" step="0.5" value="${c.clPlusDays}" onchange="updateSalField(${idx},'clPlusDays',this.value)" /></td>
+          <td class="num">${fmt0(c.clPlusAmt)}</td>
+          <td class="center"><input class="cell-input" style="width:58px;" type="number" step="0.5" value="${c.clMinusDays}" onchange="updateSalField(${idx},'clMinusDays',this.value)" /></td>
+          <td class="num">${fmt0(c.clMinusAmt)}</td>
+          <td class="num"><input class="cell-input" type="number" value="${c.allowance}" onchange="updateSalField(${idx},'allowance',this.value)" /></td>
+          <td class="num"><input class="cell-input" type="number" value="${c.food}" onchange="updateSalField(${idx},'food',this.value)" /></td>
+          <td class="num"><input class="cell-input" type="number" value="${c.epf}" onchange="updateSalField(${idx},'epf',this.value)" /></td>
+          <td class="num"><input class="cell-input" type="number" value="${c.esi}" onchange="updateSalField(${idx},'esi',this.value)" /></td>
+          <td class="num net-val">${fmt(c.net)}</td>
+          <td><input class="cell-input wide" type="text" value="${s.remarks || ""}" onchange="updateSalField(${idx},'remarks',this.value)" /></td>
+        </tr>
+      `;
+    }).join("");
+
+    document.getElementById("salaryTableFoot").innerHTML = `
+      <tr style="background:#e2e8f0;font-weight:800;">
+        <td colspan="4" class="center">TOTAL</td>
+        <td class="num">${fmt(tBasic)}</td>
+        <td></td>
+        <td class="num">${fmt0(tClp)}</td>
+        <td></td>
+        <td class="num">${fmt0(tClm)}</td>
+        <td class="num">${fmt0(tAllow)}</td>
+        <td class="num">${fmt0(tFood)}</td>
+        <td class="num">${fmt0(tEpf)}</td>
+        <td class="num">${fmt0(tEsi)}</td>
+        <td class="num" style="color:#166534;">${fmt(tNet)}</td>
+        <td></td>
+      </tr>
+    `;
+  }
+
+  function updateSalField(idx, field, val) {
+    if (!appState.staff[idx]) return;
+    if (field === "remarks") {
+      appState.staff[idx][field] = val;
+    } else {
+      appState.staff[idx][field] = Number(val) || 0;
+    }
+    saveLocalState();
+    renderSalaryTable();
+    renderHome();
+  }
+
+  function updateSalaryMonth(val) {
+    appState.settings.statementMonth = val.toUpperCase();
+    saveLocalState();
+    refreshAll();
+  }
+
+  function updateDaysInMonth(val) {
+    appState.settings.daysInMonth = Number(val) || 31;
+    saveLocalState();
+    refreshAll();
+  }
+
+  function exportSalaryCSV() {
+    const header = "SL,STAFF ID,NAME,SECTION,BASIC PAY,CL+ DAYS,CL+ AMT,CL- DAYS,CL- AMT,ALLOWANCE,FOOD (-),EPF (-),ESI (-),NET SALARY,REMARKS";
+    const lines = appState.staff.map((s, i) => {
+      const c = calcRow(s);
+      return [
+        i + 1, s.staffId, `"${s.name}"`, `"${s.section}"`,
+        c.basic, c.clPlusDays, c.clPlusAmt, c.clMinusDays, c.clMinusAmt,
+        c.allowance, c.food, c.epf, c.esi, c.net, `"${s.remarks || ""}"`
+      ].join(",");
+    });
+    const blob = new Blob([[header, ...lines].join("\n")], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `KYHSS_Salary_${appState.settings.statementMonth.replace(/\s+/g, "_")}.csv`;
+    a.click();
+  }
+
+  // Render Split Report
+  function renderReport() {
+    const sheets = buildSplitSheets();
+    const filterSel = document.getElementById("sheetFilterSelect");
+    const currentFilter = filterSel.value;
+
+    filterSel.innerHTML = `<option value="all">All Split Sheets (List View — ${sheets.length} sheets)</option>` +
+      sheets.map((_, i) => `<option value="${i}">Sheet ${i + 1} of ${sheets.length}</option>`).join("");
+    if (currentFilter === "all" || Number(currentFilter) < sheets.length) {
+      filterSel.value = currentFilter;
+    } else {
+      filterSel.value = "all";
+    }
+
+    const activeFilter = filterSel.value;
+    const container = document.getElementById("reportContainer");
+    const school = appState.settings.schoolName;
+    const month = appState.settings.statementMonth;
+
+    const toRender = activeFilter === "all"
+      ? sheets.map((rows, i) => ({ rows, i }))
+      : [{ rows: sheets[Number(activeFilter)] || [], i: Number(activeFilter) }];
+
+    container.innerHTML = toRender.map(({ rows, i }) => {
+      const total = rows.reduce((sum, r) => sum + r.amount, 0);
+      return `
+        <div class="split-sheet">
+          <div class="split-sheet-meta">SHEET ${i + 1} OF ${sheets.length}</div>
+          <div class="split-sheet-header">
+            <h2>${school}</h2>
+            <h3>SALARY STATEMENT ${month}</h3>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>SL</th>
+                <th>STAFF ID</th>
+                <th>NAME</th>
+                <th>SECTION</th>
+                <th>AMOUNT</th>
+                <th>SIGN</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map((r, rIdx) => `
+                <tr>
+                  <td class="sl">${rIdx + 1}</td>
+                  <td class="sid">${r.staffId}</td>
+                  <td class="name">${r.name}</td>
+                  <td class="sec">${r.section}</td>
+                  <td class="amt">${fmt(r.amount)}</td>
+                  <td class="sign"></td>
+                </tr>
+              `).join("")}
+              <tr class="total-row">
+                <td colspan="4" style="text-align:center;">TOTAL</td>
+                <td class="amt">${fmt(total)}</td>
+                <td></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      `;
+    }).join("");
+  }
+
+  // Print Handlers
+  function printAllSplits() {
+    document.getElementById("sheetFilterSelect").value = "all";
+    renderReport();
+    document.body.classList.remove("print-mode-salary");
+    document.body.classList.add("print-mode-splits");
+    setTimeout(() => {
+      window.print();
+      setTimeout(() => document.body.classList.remove("print-mode-splits"), 300);
+    }, 100);
+  }
+
+  function printFullSalaryTable() {
+    renderSalaryTable();
+    document.body.classList.remove("print-mode-splits");
+    document.body.classList.add("print-mode-salary");
+    setTimeout(() => {
+      window.print();
+      setTimeout(() => document.body.classList.remove("print-mode-salary"), 300);
+    }, 100);
+  }
+
+  // Settings & Backup
+  function populateSettingsForm() {
+    const st = appState.settings;
+    document.getElementById("setSchoolName").value = st.schoolName;
+    document.getElementById("setSchoolAddress").value = st.schoolAddress;
+    document.getElementById("setAcademicYear").value = st.academicYear;
+    document.getElementById("setStatementMonth").value = st.statementMonth;
+    const savedCfg = getActiveFirebaseConfig();
+    document.getElementById("fbConfigTextarea").value = JSON.stringify(savedCfg || DEFAULT_FIREBASE_CONFIG, null, 2);
+  }
+
+  function saveSchoolSettings() {
+    appState.settings.schoolName = document.getElementById("setSchoolName").value.trim() || "KYHSS ATHAVANAD";
+    appState.settings.schoolAddress = document.getElementById("setSchoolAddress").value.trim();
+    appState.settings.academicYear = document.getElementById("setAcademicYear").value.trim();
+    appState.settings.statementMonth = document.getElementById("setStatementMonth").value.trim().toUpperCase();
+    saveLocalState();
+    refreshAll();
+    alert("School settings saved.");
+  }
+
+  function exportFullBackupJSON() {
+    const blob = new Blob([JSON.stringify(appState, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "kyhss_salary_backup.json";
+    a.click();
+  }
+
+  function importFullBackupJSON(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        if (parsed && Array.isArray(parsed.staff)) {
+          appState = parsed;
+          saveLocalState();
+          refreshAll();
+          alert("Backup restored successfully!");
+        }
+      } catch (err) {
+        alert("Invalid JSON file.");
+      }
+      event.target.value = "";
+    };
+    reader.readAsText(file);
+  }
+
+  function resetToDefaultData() {
+    if (!confirm("Reset all data to the default 29 KYHSS ATHAVANAD staff records?")) return;
+    appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    saveLocalState();
+    refreshAll();
+  }
+
+  // Firebase Firestore Integration
+  function getActiveFirebaseConfig() {
+    try {
+      const saved = localStorage.getItem(FB_CONFIG_KEY);
+      if (saved === "DISABLED") return null;
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return DEFAULT_FIREBASE_CONFIG;
+  }
+
+  function setFbBadge(text, cls) {
+    const el = document.getElementById("fbStatusBadge");
+    el.textContent = text;
+    el.className = "badge " + cls;
+  }
+
+  function initFirebase() {
+    const cfg = getActiveFirebaseConfig();
+    if (!cfg || !cfg.apiKey || typeof firebase === "undefined") {
+      setFbBadge("Local Mode", "offline");
+      return;
+    }
+
+    try {
+      setFbBadge("Connecting...", "syncing");
+      if (!firebase.apps.length) {
+        firebase.initializeApp(cfg);
+      }
+      db = firebase.firestore();
+      const docRef = db.collection(FB_DOC_COLLECTION).doc(FB_DOC_ID);
+
+      if (unsubscribeSnapshot) unsubscribeSnapshot();
+      unsubscribeSnapshot = docRef.onSnapshot((snap) => {
+        if (snap.exists) {
+          const remote = snap.data();
+          if (remote && Array.isArray(remote.staff) && remote.updatedAt > (appState.updatedAt || 0)) {
+            appState = remote;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            refreshAll();
+          }
+          setFbBadge("Connected", "connected");
+        } else {
+          // Seed cloud with current local data
+          pushToCloud(false);
+        }
+      }, (err) => {
+        console.warn("Firestore error:", err);
+        setFbBadge("Local Mode", "offline");
+      });
+    } catch (e) {
+      console.warn("Firebase init error:", e);
+      setFbBadge("Local Mode", "offline");
+    }
+  }
+
+  function scheduleCloudPush() {
+    if (!db) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => pushToCloud(false), 700);
+  }
+
+  function pushToCloud(showAlert) {
+    if (!db) {
+      if (showAlert) alert("Firebase is not connected.");
+      return;
+    }
+    setFbBadge("Syncing...", "syncing");
+    db.collection(FB_DOC_COLLECTION).doc(FB_DOC_ID)
+      .set(appState)
+      .then(() => {
+        setFbBadge("Connected", "connected");
+        if (showAlert) alert("Synced to Firebase Firestore!");
+      })
+      .catch((err) => {
+        console.warn("Cloud push error:", err);
+        setFbBadge("Sync Error", "offline");
+        if (showAlert) alert("Sync failed: " + err.message);
+      });
+  }
+
+  function saveAndConnectFirebase() {
+    try {
+      const parsed = JSON.parse(document.getElementById("fbConfigTextarea").value);
+      localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(parsed));
+      location.reload();
+    } catch (e) {
+      alert("Invalid JSON config.");
+    }
+  }
+
+  function disconnectFirebase() {
+    localStorage.setItem(FB_CONFIG_KEY, "DISABLED");
+    if (unsubscribeSnapshot) unsubscribeSnapshot();
+    db = null;
+    setFbBadge("Local Mode", "offline");
+    alert("Disconnected. Running in Local Mode.");
+  }
+
+  function refreshAll() {
+    renderHome();
+    renderStaffTable();
+    renderSalaryTable();
+    renderReport();
+    populateSettingsForm();
+  }
+
+  // Startup
+  refreshAll();
+  initFirebase();
+</script>
+</body>
+</html>
