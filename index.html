@@ -20,6 +20,23 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Arial, sans-serif; }
     body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
 
+    /* Login Overlay */
+    #loginOverlay {
+      position: fixed; inset: 0; z-index: 999;
+      background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 100%);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .login-card {
+      background: #fff; color: var(--text); width: 100%; max-width: 390px;
+      border-radius: 12px; padding: 26px; box-shadow: 0 20px 45px rgba(0,0,0,0.35);
+    }
+    .login-card h2 { font-size: 1.35rem; color: var(--primary); margin-bottom: 4px; }
+    .login-card p { font-size: 0.85rem; color: var(--muted); margin-bottom: 18px; }
+    .login-card .form-group { margin-bottom: 12px; }
+    .login-card label { display: block; font-size: 0.8rem; font-weight: 700; margin-bottom: 4px; color: var(--muted); }
+    .login-card input { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.92rem; }
+    .login-error { color: var(--danger); font-size: 0.82rem; font-weight: 600; min-height: 20px; margin-bottom: 8px; }
+
     input[type="number"]::-webkit-inner-spin-button,
     input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
     input[type="number"] { -moz-appearance: textfield; }
@@ -72,12 +89,13 @@
     .stat-label { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; font-weight: 700; }
     .stat-value { font-size: 1.5rem; font-weight: 800; margin-top: 4px; }
 
-    .btn { padding: 8px 14px; border: none; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .btn { padding: 8px 14px; border: none; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-secondary { background: var(--secondary); color: #fff; }
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-warning { background: var(--warning); color: #fff; }
     .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
 
     .icon-btn { width: 32px; height: 32px; border-radius: 6px; border: 1px solid var(--border); background: #fff; color: var(--text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 0.9rem; }
     .icon-btn:hover { background: #e2e8f0; }
@@ -132,7 +150,7 @@
     .print-banner p { font-size: 0.95rem; font-weight: 700; margin-top: 2px; text-transform: uppercase; }
 
     @media print {
-      header, nav.tabs, .subtabs, .no-print { display: none !important; }
+      #loginOverlay, header, nav.tabs, .subtabs, .no-print { display: none !important; }
       body { background: #fff !important; }
       main { padding: 0 !important; max-width: 100% !important; }
       .card { border: none !important; box-shadow: none !important; padding: 0 !important; }
@@ -150,6 +168,24 @@
 </head>
 <body>
 
+<!-- Login Screen -->
+<div id="loginOverlay">
+  <form class="login-card" onsubmit="handleLogin(event)">
+    <h2>KYHSS ATHAVANAD</h2>
+    <p>Sign in with your authorized staff account</p>
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" id="loginEmail" required autocomplete="username" placeholder="admin@kyhss.edu" />
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="••••••••" />
+    </div>
+    <div class="login-error" id="loginError"></div>
+    <button type="submit" class="btn btn-primary" id="loginBtn" style="width:100%;">Sign In</button>
+  </form>
+</div>
+
 <header>
   <div class="brand">
     <h1 id="headerSchoolName">KYHSS ATHAVANAD</h1>
@@ -162,6 +198,7 @@
     </div>
     <span class="badge" id="cloudBadge">Local</span>
     <span class="badge saved" id="saveStateBadge">Saved</span>
+    <button class="btn btn-outline btn-sm" onclick="handleLogout()">Sign Out</button>
   </div>
 </header>
 
@@ -394,8 +431,9 @@
   </section>
 </main>
 
-<!-- Firebase Compat SDKs for background Firestore sync -->
+<!-- Firebase Compat SDKs (Auth + Firestore) -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
 <script>
@@ -435,7 +473,9 @@
 
   let state = loadState();
   let hasUnsavedSalary = false;
+  let auth = null;
   let db = null;
+  let unsubscribeSnapshot = null;
   let syncTimer = null;
   let isApplyingRemote = false;
 
@@ -521,470 +561,4 @@
 
   function saveState() {
     state.updatedAt = Date.now();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    if (!isApplyingRemote) scheduleFirestorePush();
-  }
-
-  function setCloudBadge(text, cls) {
-    const el = document.getElementById("cloudBadge");
-    el.textContent = text;
-    el.className = "badge " + cls;
-  }
-
-  function initFirestore() {
-    if (typeof firebase === "undefined" || !FIREBASE_CONFIG.apiKey) {
-      setCloudBadge("Local", "");
-      return;
-    }
-    try {
-      setCloudBadge("Syncing...", "unsaved");
-      if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
-      db = firebase.firestore();
-      const docRef = db.collection(FB_COLLECTION).doc(FB_DOC_ID);
-
-      docRef.onSnapshot((snap) => {
-        if (snap.exists) {
-          const remote = snap.data();
-          if (remote && Array.isArray(remote.staff) && (Number(remote.updatedAt) || 0) > (Number(state.updatedAt) || 0)) {
-            isApplyingRemote = true;
-            state = normalizeImported(remote);
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-            renderAll();
-            isApplyingRemote = false;
-          }
-          setCloudBadge("Cloud Synced", "cloud");
-        } else if (state.staff.length > 0 || Object.keys(state.savedReports).length > 0) {
-          pushToFirestore(false);
-        } else {
-          setCloudBadge("Cloud Ready", "cloud");
-        }
-      }, () => {
-        setCloudBadge("Local", "");
-      });
-    } catch (e) {
-      setCloudBadge("Local", "");
-    }
-  }
-
-  function scheduleFirestorePush() {
-    if (!db) return;
-    clearTimeout(syncTimer);
-    syncTimer = setTimeout(() => pushToFirestore(false), 600);
-  }
-
-  function pushToFirestore(showAlert) {
-    if (!db) {
-      if (showAlert) alert("Firebase is not connected.");
-      return;
-    }
-    setCloudBadge("Syncing...", "unsaved");
-    db.collection(FB_COLLECTION).doc(FB_DOC_ID).set(state)
-      .then(() => {
-        setCloudBadge("Cloud Synced", "cloud");
-        if (showAlert) alert("Synced to Firebase Firestore!");
-      })
-      .catch((err) => {
-        setCloudBadge("Local", "");
-        if (showAlert) alert("Sync failed: " + err.message);
-      });
-  }
-
-  function numVal(v) { const n = parseFloat(String(v).replace(/,/g, "")); return isNaN(n) ? 0 : n; }
-  function fmt(n) { return Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-  function fmt0(n) { return Number(n || 0).toLocaleString("en-IN"); }
-
-  function calcRow(s, days = 30) {
-    const d = Number(days) || 30;
-    const basic = numVal(s.basicPay);
-    const clPlusAmt = Math.round((basic / d) * numVal(s.clPlusDays));
-    const clMinusAmt = Math.round((basic / d) * numVal(s.clMinusDays));
-    const allowance = numVal(s.allowance);
-    const food = numVal(s.food);
-    const epf = numVal(s.epf);
-    const esi = numVal(s.esi);
-    const net = Math.max(0, Math.round(basic + clPlusAmt - clMinusAmt + allowance - food - epf - esi));
-    return { basic, clPlusAmt, clMinusAmt, allowance, food, epf, esi, net };
-  }
-
-  function splitAmountBalanced(amount, maxLimit = 10000) {
-    const amt = Math.round(numVal(amount));
-    if (amt <= 0) return [];
-    if (amt <= maxLimit) return [amt];
-    if (maxLimit === 10000 && amt === 40000) return [9000, 9000, 8000, 7000, 7000];
-    if (maxLimit === 10000 && amt === 18000) return [9000, 9000];
-
-    const parts = [];
-    const numParts = Math.ceil(amt / Math.min(maxLimit, 9000));
-    const remainder = amt % 1000;
-    const baseThousands = Math.floor((amt - remainder) / 1000);
-    const perPart = Math.floor(baseThousands / numParts);
-    let extra = baseThousands % numParts;
-
-    for (let i = 0; i < numParts; i++) {
-      let val = perPart * 1000 + (extra > 0 ? 1000 : 0);
-      if (extra > 0) extra--;
-      if (i === 0 && remainder > 0 && val + remainder <= maxLimit) val += remainder;
-      parts.push(val);
-    }
-    const diff = amt - parts.reduce((a, b) => a + b, 0);
-    if (diff > 0) parts[parts.length - 1] += diff;
-    return parts;
-  }
-
-  function switchTab(tab) {
-    document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-    document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + tab));
-    renderAll();
-  }
-  document.querySelectorAll("nav.tabs button").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
-
-  function changeActiveYear(yr) { state.activeYear = yr; saveState(); renderAll(); }
-
-  function onMonthChange(monthName) {
-    state.draftSalary.month = monthName;
-    if (MONTH_DAYS[monthName]) {
-      state.draftSalary.daysInMonth = MONTH_DAYS[monthName];
-      document.getElementById("salDaysInput").value = MONTH_DAYS[monthName];
-    }
-    markUnsaved(); saveState(); renderSalaryTab();
-  }
-
-  function markUnsaved() {
-    hasUnsavedSalary = true;
-    const b = document.getElementById("saveStateBadge");
-    b.textContent = "Unsaved"; b.className = "badge unsaved";
-  }
-
-  function renderYearDropdown() {
-    const sel = document.getElementById("headerYearSelect");
-    sel.innerHTML = state.years.map(y => `<option value="${y}" ${y === state.activeYear ? "selected" : ""}>${y}</option>`).join("");
-    document.getElementById("activeYearBadge").textContent = "Active";
-    document.getElementById("reportYearLabel").textContent = state.activeYear;
-  }
-
-  function renderHome() {
-    document.getElementById("headerSchoolName").textContent = state.schoolName;
-    document.getElementById("homeSchoolDetails").innerHTML = `<strong>School:</strong> ${state.schoolName}<br/><strong>Address:</strong> ${state.schoolAddress}<br/><strong>Active Academic Year:</strong> ${state.activeYear}`;
-    const total = state.staff.length;
-    const male = state.staff.filter(s => s.gender === "Male").length;
-    const female = state.staff.filter(s => s.gender === "Female").length;
-    const yearReports = state.savedReports[state.activeYear] || {};
-    const keys = Object.keys(yearReports);
-    let lastNet = 0;
-    if (keys.length) {
-      const last = yearReports[keys[keys.length - 1]];
-      lastNet = (last.rows || []).reduce((sum, r) => sum + calcRow(r, last.daysInMonth).net, 0);
-    }
-    document.getElementById("statTotalStaff").textContent = total;
-    document.getElementById("statMaleStaff").textContent = male;
-    document.getElementById("statFemaleStaff").textContent = female;
-    document.getElementById("statSavedMonths").textContent = keys.length;
-    document.getElementById("statLastNet").textContent = "₹" + fmt(lastNet);
-
-    const map = {};
-    state.staff.forEach(s => {
-      const sec = s.section || "Other";
-      if (!map[sec]) map[sec] = { total: 0, male: 0, female: 0 };
-      map[sec].total++;
-      if (s.gender === "Male") map[sec].male++; else map[sec].female++;
-    });
-    document.getElementById("homeSectionBody").innerHTML = Object.keys(map).length
-      ? Object.entries(map).map(([sec, d]) => `<tr><td><strong>${sec}</strong></td><td class="center">${d.total}</td><td class="center">${d.male}</td><td class="center">${d.female}</td></tr>`).join("")
-      : `<tr><td colspan="4" class="center" style="color:var(--muted);">No staff added yet.</td></tr>`;
-  }
-
-  function renderStaffTable() {
-    const q = (document.getElementById("staffSearch").value || "").toLowerCase();
-    const rows = state.staff.map((s, idx) => ({ s, idx })).filter(({ s }) => (s.staffId + " " + s.name + " " + s.section).toLowerCase().includes(q));
-    document.getElementById("staffTableBody").innerHTML = rows.length
-      ? rows.map(({ s, idx }, i) => `
-          <tr>
-            <td class="center">${i + 1}</td><td class="center"><strong>${s.staffId}</strong></td><td>${s.name}</td>
-            <td class="center">${s.section}</td><td class="center">${s.gender}</td><td class="num">${fmt(s.basicPay)}</td>
-            <td>${s.address || "-"}</td>
-            <td class="center">
-              <button class="icon-btn" title="Edit" onclick="editStaff(${idx})">✏️</button>
-              <button class="icon-btn danger" title="Delete" onclick="deleteStaff(${idx})">🗑️</button>
-            </td>
-          </tr>`).join("")
-      : `<tr><td colspan="8" class="center" style="color:var(--muted);">Staff register is empty. Add staff or upload CSV.</td></tr>`;
-  }
-
-  document.getElementById("staffForm").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const idx = Number(document.getElementById("editStaffIndex").value);
-    const entry = {
-      staffId: document.getElementById("stId").value.trim(),
-      name: document.getElementById("stName").value.trim().toUpperCase(),
-      section: document.getElementById("stSection").value.trim(),
-      gender: document.getElementById("stGender").value,
-      basicPay: numVal(document.getElementById("stBasic").value),
-      address: document.getElementById("stAddress").value.trim()
-    };
-    if (idx >= 0 && state.staff[idx]) {
-      state.staff[idx] = { ...state.staff[idx], ...entry };
-      if (state.draftSalary.rows[idx]) state.draftSalary.rows[idx] = { ...state.draftSalary.rows[idx], ...entry };
-    } else {
-      const full = { ...entry, clPlusDays: 0, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "" };
-      state.staff.push(full);
-      state.draftSalary.rows.push(JSON.parse(JSON.stringify(full)));
-    }
-    resetStaffForm(); saveState(); renderAll();
-  });
-
-  function editStaff(idx) {
-    const s = state.staff[idx]; if (!s) return;
-    document.getElementById("editStaffIndex").value = idx;
-    document.getElementById("stId").value = s.staffId;
-    document.getElementById("stName").value = s.name;
-    document.getElementById("stSection").value = s.section;
-    document.getElementById("stGender").value = s.gender;
-    document.getElementById("stBasic").value = s.basicPay;
-    document.getElementById("stAddress").value = s.address || "";
-    document.getElementById("staffSubmitBtn").textContent = "Update Staff";
-  }
-
-  function deleteStaff(idx) {
-    if (!confirm("Delete this staff member?")) return;
-    state.staff.splice(idx, 1);
-    state.draftSalary.rows.splice(idx, 1);
-    saveState(); renderAll();
-  }
-
-  function resetStaffForm() { document.getElementById("staffForm").reset(); document.getElementById("editStaffIndex").value = "-1"; document.getElementById("staffSubmitBtn").textContent = "Save Staff"; }
-
-  function downloadStaffCSVTemplate() {
-    const csv = "staffId,name,section,gender,basicPay,address\nKYS_01,SAMPLE STAFF,HSS,Female,15000,Athavanad\n";
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    a.download = "staff_template.csv"; a.click();
-  }
-
-  function handleBulkCSV(event) {
-    const file = event.target.files[0]; if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const lines = e.target.result.split(/\r?\n/).filter(Boolean);
-      for (let i = 1; i < lines.length; i++) {
-        const cols = lines[i].split(",").map(c => c.trim());
-        if (cols.length >= 3 && cols[0] && cols[1]) {
-          const item = { staffId: cols[0], name: cols[1].toUpperCase(), section: cols[2] || "Staff", gender: (cols[3] || "Male").toLowerCase().startsWith("f") ? "Female" : "Male", basicPay: numVal(cols[4]), address: cols[5] || "", clPlusDays: 0, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "" };
-          state.staff.push(item);
-          state.draftSalary.rows.push(JSON.parse(JSON.stringify(item)));
-        }
-      }
-      saveState(); renderAll(); event.target.value = "";
-    };
-    reader.readAsText(file);
-  }
-
-  function renderSalaryTab() {
-    const draft = state.draftSalary;
-    document.getElementById("salMonthSelect").value = draft.month || "NOVEMBER";
-    document.getElementById("salDaysInput").value = draft.daysInMonth || 30;
-    const yearReports = state.savedReports[state.activeYear] || {};
-    const keys = Object.keys(yearReports);
-    document.getElementById("loadSavedMonthSelect").innerHTML = `<option value="">Load Previous Month to Edit (${state.activeYear})...</option>` + keys.map(k => `<option value="${k}">${k} ${state.activeYear}</option>`).join("");
-
-    const rows = draft.rows || [];
-    const days = numVal(draft.daysInMonth) || 30;
-    let tBasic = 0, tClp = 0, tClm = 0, tAllow = 0, tFood = 0, tEpf = 0, tEsi = 0, tNet = 0;
-
-    document.getElementById("salaryTableBody").innerHTML = rows.length
-      ? rows.map((s, idx) => {
-          const c = calcRow(s, days);
-          tBasic += c.basic; tClp += c.clPlusAmt; tClm += c.clMinusAmt; tAllow += c.allowance; tFood += c.food; tEpf += c.epf; tEsi += c.esi; tNet += c.net;
-          return `
-            <tr>
-              <td class="center">${idx + 1}</td><td class="center"><strong>${s.staffId}</strong></td><td style="white-space:nowrap;">${s.name}</td><td class="center">${s.section}</td>
-              <td class="num"><input class="cell-input basic" type="text" inputmode="decimal" value="${c.basic}" onchange="updateDraftField(${idx},'basicPay',this.value)" /></td>
-              <td class="center"><input class="cell-input" style="width:54px;" type="text" inputmode="decimal" value="${s.clPlusDays || 0}" onchange="updateDraftField(${idx},'clPlusDays',this.value)" /></td>
-              <td class="num">${fmt0(c.clPlusAmt)}</td>
-              <td class="center"><input class="cell-input" style="width:54px;" type="text" inputmode="decimal" value="${s.clMinusDays || 0}" onchange="updateDraftField(${idx},'clMinusDays',this.value)" /></td>
-              <td class="num">${fmt0(c.clMinusAmt)}</td>
-              <td class="num"><input class="cell-input" type="text" inputmode="decimal" value="${c.allowance}" onchange="updateDraftField(${idx},'allowance',this.value)" /></td>
-              <td class="num"><input class="cell-input" type="text" inputmode="decimal" value="${c.food}" onchange="updateDraftField(${idx},'food',this.value)" /></td>
-              <td class="num"><input class="cell-input" type="text" inputmode="decimal" value="${c.epf}" onchange="updateDraftField(${idx},'epf',this.value)" /></td>
-              <td class="num"><input class="cell-input" type="text" inputmode="decimal" value="${c.esi}" onchange="updateDraftField(${idx},'esi',this.value)" /></td>
-              <td class="num net-val">${fmt(c.net)}</td>
-              <td><input class="cell-input wide" type="text" value="${s.remarks || ""}" onchange="updateDraftField(${idx},'remarks',this.value)" /></td>
-            </tr>`;
-        }).join("")
-      : `<tr><td colspan="15" class="center" style="color:var(--muted);">No staff in salary list. Add staff in the Staff tab first.</td></tr>`;
-
-    document.getElementById("salaryTableFoot").innerHTML = `<tr style="background:#e2e8f0;font-weight:800;"><td colspan="4" class="center">TOTAL</td><td class="num">${fmt(tBasic)}</td><td></td><td class="num">${fmt0(tClp)}</td><td></td><td class="num">${fmt0(tClm)}</td><td class="num">${fmt0(tAllow)}</td><td class="num">${fmt0(tFood)}</td><td class="num">${fmt0(tEpf)}</td><td class="num">${fmt0(tEsi)}</td><td class="num net-val">${fmt(tNet)}</td><td></td></tr>`;
-  }
-
-  function updateDraftField(idx, field, val) {
-    const row = state.draftSalary.rows[idx]; if (!row) return;
-    row[field] = field === "remarks" ? val : numVal(val);
-    markUnsaved(); saveState(); renderSalaryTab();
-  }
-
-  function loadSavedMonthIntoSalary(monthKey) {
-    if (!monthKey) return;
-    const saved = (state.savedReports[state.activeYear] || {})[monthKey]; if (!saved) return;
-    state.draftSalary = { month: saved.month, daysInMonth: saved.daysInMonth || 30, rows: JSON.parse(JSON.stringify(saved.rows || [])) };
-    markUnsaved(); saveState(); renderSalaryTab();
-  }
-
-  function saveSalaryMonth() {
-    const month = document.getElementById("salMonthSelect").value;
-    const days = numVal(document.getElementById("salDaysInput").value) || 30;
-    state.draftSalary.month = month;
-    state.draftSalary.daysInMonth = days;
-    if (!state.savedReports[state.activeYear]) state.savedReports[state.activeYear] = {};
-    state.savedReports[state.activeYear][month] = {
-      month,
-      year: state.activeYear,
-      daysInMonth: days,
-      savedAt: new Date().toLocaleString(),
-      rows: JSON.parse(JSON.stringify(state.draftSalary.rows))
-    };
-    hasUnsavedSalary = false;
-    const b = document.getElementById("saveStateBadge");
-    b.textContent = "Saved"; b.className = "badge saved";
-    saveState(); renderAll();
-    alert(`Saved ${month} ${state.activeYear} to Reports.`);
-  }
-
-  function exportSalaryCSV() {
-    const rows = state.draftSalary.rows || []; const days = numVal(state.draftSalary.daysInMonth) || 30;
-    const header = "SL,STAFF ID,NAME,SECTION,BASIC,CL+ AMT,CL- AMT,ALLOWANCE,FOOD,EPF,ESI,NET SALARY";
-    const lines = rows.map((s, i) => { const c = calcRow(s, days); return [i + 1, s.staffId, `"${s.name}"`, `"${s.section}"`, c.basic, c.clPlusAmt, c.clMinusAmt, c.allowance, c.food, c.epf, c.esi, c.net].join(","); });
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([[header, ...lines].join("\n")], { type: "text/csv" }));
-    a.download = `Salary_${state.draftSalary.month}_${state.activeYear}.csv`; a.click();
-  }
-
-  function switchReportSubtab(sub) {
-    document.getElementById("subtab-saved").classList.toggle("active", sub === "saved");
-    document.getElementById("subtab-viewer").classList.toggle("active", sub === "viewer");
-    document.getElementById("report-saved").style.display = sub === "saved" ? "block" : "none";
-    document.getElementById("report-viewer").style.display = sub === "viewer" ? "block" : "none";
-    renderReportTab();
-  }
-
-  function renderSavedMonthsList() {
-    const q = (document.getElementById("savedMonthSearch").value || "").toLowerCase();
-    const yearReports = state.savedReports[state.activeYear] || {};
-    const keys = Object.keys(yearReports).filter(k => k.toLowerCase().includes(q));
-    document.getElementById("savedMonthsBody").innerHTML = keys.length
-      ? keys.map((k, i) => {
-          const rec = yearReports[k];
-          const totalNet = (rec.rows || []).reduce((sum, r) => sum + calcRow(r, rec.daysInMonth).net, 0);
-          return `<tr><td class="center">${i + 1}</td><td><strong>${rec.month} ${state.activeYear}</strong></td><td class="center">${(rec.rows || []).length}</td><td class="num net-val">${fmt(totalNet)}</td><td>${rec.savedAt || "-"}</td><td class="center"><button class="icon-btn" title="View" onclick="openMonthInViewer('${rec.month}')">👁️</button> <button class="icon-btn" title="Edit" onclick="editSavedMonth('${rec.month}')">✏️</button> <button class="icon-btn danger" title="Delete" onclick="deleteSavedMonth('${rec.month}')">🗑️</button></td></tr>`;
-        }).join("")
-      : `<tr><td colspan="6" class="center" style="color:var(--muted);">No saved salary months for ${state.activeYear}.</td></tr>`;
-  }
-
-  function openMonthInViewer(monthKey) { switchTab("report"); switchReportSubtab("viewer"); document.getElementById("reportMonthSelect").value = monthKey; renderSelectedReport(); }
-  function editSavedMonth(monthKey) { loadSavedMonthIntoSalary(monthKey); switchTab("salary"); }
-  function deleteSavedMonth(monthKey) { if (!confirm(`Delete saved report for ${monthKey} ${state.activeYear}?`)) return; delete state.savedReports[state.activeYear][monthKey]; saveState(); renderAll(); }
-
-  function renderReportTab() {
-    renderSavedMonthsList();
-    const yearReports = state.savedReports[state.activeYear] || {};
-    const keys = Object.keys(yearReports);
-    const sel = document.getElementById("reportMonthSelect"); const prev = sel.value;
-    sel.innerHTML = keys.length ? keys.map(k => `<option value="${k}">${k} ${state.activeYear}</option>`).join("") : `<option value="">No saved months</option>`;
-    if (prev && keys.includes(prev)) sel.value = prev;
-    document.getElementById("printReportBtn").disabled = keys.length === 0;
-    renderSelectedReport();
-  }
-
-  function renderSelectedReport() {
-    const yearReports = state.savedReports[state.activeYear] || {};
-    const key = document.getElementById("reportMonthSelect").value;
-    const mode = document.getElementById("reportModeSelect").value;
-    const container = document.getElementById("reportViewerContent");
-    if (!key || !yearReports[key]) { container.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">No saved salary report for ${state.activeYear}. Save from the Salary tab first.</div>`; return; }
-    const rec = yearReports[key]; const rows = rec.rows || []; const days = numVal(rec.daysInMonth) || 30;
-    const titleStr = `SALARY STATEMENT ${rec.month} ${state.activeYear}`;
-
-    if (mode === "full") {
-      let tBasic = 0, tClp = 0, tClm = 0, tAllow = 0, tFood = 0, tEpf = 0, tEsi = 0, tNet = 0;
-      const body = rows.map((s, i) => {
-        const c = calcRow(s, days);
-        tBasic += c.basic; tClp += c.clPlusAmt; tClm += c.clMinusAmt; tAllow += c.allowance; tFood += c.food; tEpf += c.epf; tEsi += c.esi; tNet += c.net;
-        return `<tr><td class="center">${i + 1}</td><td class="center">${s.staffId}</td><td>${s.name}</td><td class="center">${s.section}</td><td class="num">${fmt0(c.basic)}</td><td class="num">${fmt0(c.clPlusAmt)}</td><td class="num">${fmt0(c.clMinusAmt)}</td><td class="num">${fmt0(c.allowance)}</td><td class="num">${fmt0(c.food)}</td><td class="num">${fmt0(c.epf)}</td><td class="num">${fmt0(c.esi)}</td><td class="num net-val">${fmt(c.net)}</td></tr>`;
-      }).join("");
-      container.innerHTML = `<div class="card"><div class="print-banner"><h2>${state.schoolName}</h2><p>${titleStr}</p></div><div class="table-wrap"><table><thead><tr><th class="center">SL</th><th class="center">STAFF ID</th><th>NAME</th><th class="center">SECTION</th><th class="num">BASIC</th><th class="num">CL+</th><th class="num">CL-</th><th class="num">ALLOW</th><th class="num">FOOD (-)</th><th class="num">EPF (-)</th><th class="num">ESI (-)</th><th class="num">NET SALARY</th></tr></thead><tbody>${body}</tbody><tfoot><tr style="background:#e2e8f0;font-weight:800;"><td colspan="4" class="center">TOTAL</td><td class="num">${fmt0(tBasic)}</td><td class="num">${fmt0(tClp)}</td><td class="num">${fmt0(tClm)}</td><td class="num">${fmt0(tAllow)}</td><td class="num">${fmt0(tFood)}</td><td class="num">${fmt0(tEpf)}</td><td class="num">${fmt0(tEsi)}</td><td class="num net-val">${fmt(tNet)}</td></tr></tfoot></table></div></div>`;
-    } else {
-      const amountBuckets = [];
-      rows.forEach(s => {
-        const net = calcRow(s, days).net;
-        if (net <= 0) return;
-        splitAmountBalanced(net, 10000).forEach((amt, idx) => {
-          if (!amountBuckets[idx]) amountBuckets[idx] = [];
-          amountBuckets[idx].push({ staffId: s.staffId, name: s.name, section: s.section, amount: amt });
-        });
-      });
-
-      const pages = [];
-      amountBuckets.forEach(bucket => {
-        for (let i = 0; i < bucket.length; i += MAX_STAFF_PER_SPLIT_PAGE) {
-          pages.push(bucket.slice(i, i + MAX_STAFF_PER_SPLIT_PAGE));
-        }
-      });
-
-      container.innerHTML = pages.map((sheetRows, i) => {
-        const total = sheetRows.reduce((sum, r) => sum + r.amount, 0);
-        return `
-          <div class="split-sheet">
-            <div class="split-sheet-header">
-              <h2>${state.schoolName}</h2>
-              <h3>${titleStr}</h3>
-            </div>
-            <table>
-              <thead>
-                <tr><th>SL</th><th>STAFF ID</th><th>NAME</th><th>SECTION</th><th>AMOUNT</th><th>SIGN</th></tr>
-              </thead>
-              <tbody>
-                ${sheetRows.map((r, rIdx) => `
-                  <tr>
-                    <td class="sl">${rIdx + 1}</td>
-                    <td class="sid">${r.staffId}</td>
-                    <td>${r.name}</td>
-                    <td class="sec">${r.section}</td>
-                    <td class="amt">${fmt(r.amount)}</td>
-                    <td class="sign"></td>
-                  </tr>
-                `).join("")}
-                <tr class="total-row">
-                  <td colspan="4" style="text-align:center;">TOTAL</td>
-                  <td class="amt">${fmt(total)}</td>
-                  <td></td>
-                </tr>
-              </tbody>
-            </table>
-            <div class="split-sheet-footer">${i + 1}</div>
-          </div>`;
-      }).join("");
-    }
-  }
-
-  function printActiveReport() {
-    const mode = document.getElementById("reportModeSelect").value;
-    document.body.classList.remove("print-mode-full", "print-mode-splits");
-    document.body.classList.add(mode === "splits" ? "print-mode-splits" : "print-mode-full");
-    setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove("print-mode-full", "print-mode-splits"), 300); }, 100);
-  }
-
-  function renderSettings() {
-    document.getElementById("setSchoolName").value = state.schoolName;
-    document.getElementById("setSchoolAddress").value = state.schoolAddress;
-    document.getElementById("yearsList").innerHTML = state.years.map(y => `<span style="display:inline-block;margin-right:10px;padding:4px 10px;background:#e2e8f0;border-radius:6px;font-weight:700;">${y}${y === state.activeYear ? " (Active)" : ""}</span>`).join("");
-  }
-
-  function saveSchoolSettings() { state.schoolName = document.getElementById("setSchoolName").value.trim() || "KYHSS ATHAVANAD"; state.schoolAddress = document.getElementById("setSchoolAddress").value.trim(); saveState(); renderAll(); alert("School details saved."); }
-  function addAcademicYear() { const val = normalizeYear(document.getElementById("newYearInput").value.trim()); if (!val) return; if (!state.years.includes(val)) state.years.push(val); state.activeYear = val; document.getElementById("newYearInput").value = ""; saveState(); renderAll(); }
-  function exportBackupJSON() { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" })); a.download = "kyhss_salary_backup.json"; a.click(); }
-  function importBackupJSON(event) { const file = event.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = (e) => { try { const parsed = JSON.parse(e.target.result); if (parsed && Array.isArray(parsed.staff)) { state = normalizeImported(parsed); saveState(); renderAll(); alert("Backup restored."); } } catch (err) { alert("Invalid JSON."); } event.target.value = ""; }; reader.readAsText(file); }
-  function clearAllStaffAndStartFresh() { if (!confirm("Remove all current staff and start with an empty staff register?")) return; state.staff = []; state.draftSalary.rows = []; saveState(); renderAll(); }
-
-  function renderAll() { renderYearDropdown(); renderHome(); renderStaffTable(); renderSalaryTab(); renderReportTab(); renderSettings(); }
-  renderAll();
-  initFirestore();
-</script>
-</body>
-</html>
+    localStorage.
