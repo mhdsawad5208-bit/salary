@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KYHSS ATHAVANAD — Staff Salary Management & Report Generator</title>
+  <title>KYHSS ATHAVANAD</title>
   <style>
     :root {
       --primary: #1e3a8a;
@@ -19,6 +19,14 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Arial, sans-serif; }
     body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* Remove browser number input spinner arrows */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] { -moz-appearance: textfield; }
 
     header {
       background: linear-gradient(90deg, #0f172a 0%, #1d4ed8 100%);
@@ -103,22 +111,33 @@
     .cell-input.basic { width: 88px; font-weight: 600; }
     .net-val { font-weight: 800; color: #166534; }
 
-    .split-sheet { background: #fff; color: #000; padding: 20px 24px; border: 1px solid #94a3b8; margin-bottom: 24px; max-width: 820px; margin-left: auto; margin-right: auto; font-family: Arial, sans-serif; }
-    .split-sheet-header { text-align: center; border: 2px solid #000; border-bottom: none; padding: 10px 8px 6px; }
+    /* Split Sheet Styling */
+    .split-sheet {
+      background: #fff; color: #000; padding: 18px 22px; border: 1px solid #94a3b8;
+      margin-bottom: 24px; max-width: 820px; margin-left: auto; margin-right: auto;
+      font-family: Arial, sans-serif; display: flex; flex-direction: column;
+    }
+    .split-sheet-header {
+      text-align: center; border: 2px solid #000; border-bottom: none; padding: 10px 8px 6px;
+    }
     .split-sheet-header h2 { font-size: 1.45rem; font-weight: 900; text-transform: uppercase; }
     .split-sheet-header h3 { font-size: 1rem; font-weight: 700; margin-top: 4px; text-transform: uppercase; }
-    .split-sheet-meta { text-align: right; font-size: 0.78rem; font-weight: 700; margin-bottom: 4px; }
-    .split-sheet table { width: 100%; border-collapse: collapse; border: 2px solid #000; font-size: 0.9rem; }
-    .split-sheet th, .split-sheet td { border: 1.5px solid #000; padding: 6px 8px; color: #000; }
+    .split-sheet table { width: 100%; border-collapse: collapse; border: 2px solid #000; font-size: 0.88rem; }
+    .split-sheet th, .split-sheet td { border: 1.5px solid #000; padding: 5px 8px; color: #000; }
     .split-sheet th { background: #f1f5f9; text-align: center; }
     .split-sheet td.sl { width: 42px; text-align: center; }
     .split-sheet td.sid { width: 96px; text-align: center; font-weight: 600; }
     .split-sheet td.sec { width: 120px; text-align: center; }
     .split-sheet td.amt { width: 112px; text-align: right; font-weight: 700; }
-    .split-sheet td.sign { width: 130px; height: 34px; }
-    .split-sheet tr.total-row td { font-weight: 900; font-size: 1rem; border-top: 2px solid #000; background: #f8fafc; }
+    .split-sheet td.sign { width: 130px; height: 28px; }
+    .split-sheet tr.total-row td { font-weight: 900; font-size: 0.98rem; border-top: 2px solid #000; background: #f8fafc; }
+    .split-sheet-footer {
+      text-align: right; font-size: 0.9rem; font-weight: 700; margin-top: 6px; color: #000;
+    }
 
     .print-banner { display: none; text-align: center; margin-bottom: 10px; }
+    .print-banner h2 { font-size: 1.35rem; font-weight: 900; text-transform: uppercase; }
+    .print-banner p { font-size: 0.95rem; font-weight: 700; margin-top: 2px; text-transform: uppercase; }
 
     @media print {
       header, nav.tabs, .subtabs, .no-print { display: none !important; }
@@ -127,7 +146,10 @@
       .card { border: none !important; box-shadow: none !important; padding: 0 !important; }
       body.print-mode-splits .tab-panel { display: none !important; }
       body.print-mode-splits #tab-report, body.print-mode-splits #report-viewer { display: block !important; }
-      body.print-mode-splits .split-sheet { border: none !important; padding: 8mm 6mm !important; page-break-after: always; break-after: page; }
+      body.print-mode-splits .split-sheet {
+        border: none !important; padding: 6mm 5mm !important; margin: 0 auto !important;
+        page-break-after: always; break-after: page;
+      }
       body.print-mode-splits .split-sheet:last-child { page-break-after: auto; break-after: auto; }
       body.print-mode-full .tab-panel { display: none !important; }
       body.print-mode-full #tab-report, body.print-mode-full #report-viewer { display: block !important; }
@@ -142,12 +164,12 @@
 <header>
   <div class="brand">
     <h1 id="headerSchoolName">KYHSS ATHAVANAD</h1>
-    <p id="headerSubtitle">School Staff Salary Management & Report Generator</p>
+    <p id="headerSubtitle">School Staff Salary Register</p>
   </div>
   <div class="header-right">
     <div class="year-picker">
       <select id="headerYearSelect" onchange="changeActiveYear(this.value)"></select>
-      <span class="active-pill">Active</span>
+      <span class="active-pill" id="activeYearBadge">Active</span>
     </div>
     <span class="badge saved" id="saveStateBadge">Saved</span>
   </div>
@@ -204,7 +226,7 @@
           <div class="form-group"><label>Name</label><input type="text" id="stName" required placeholder="Full Name" /></div>
           <div class="form-group"><label>Section / Designation</label><input type="text" id="stSection" required placeholder="HSS / HS / UPS" /></div>
           <div class="form-group"><label>Gender</label><select id="stGender"><option value="Male">Male</option><option value="Female">Female</option></select></div>
-          <div class="form-group"><label>Basic Pay (₹)</label><input type="number" id="stBasic" min="0" value="0" /></div>
+          <div class="form-group"><label>Basic Pay (₹)</label><input type="text" inputmode="decimal" id="stBasic" value="0" /></div>
           <div class="form-group"><label>Address / Phone</label><input type="text" id="stAddress" placeholder="Address details" /></div>
         </div>
         <div class="toolbar-left">
@@ -250,9 +272,22 @@
       <div class="toolbar">
         <div class="toolbar-left">
           <label style="font-weight:700;font-size:0.85rem;">Month:</label>
-          <input type="text" id="salMonthInput" value="MARCH 2026" onchange="markUnsaved()" />
+          <select id="salMonthSelect" onchange="onMonthChange(this.value)">
+            <option value="APRIL">APRIL</option>
+            <option value="MAY">MAY</option>
+            <option value="JUNE">JUNE</option>
+            <option value="JULY">JULY</option>
+            <option value="AUGUST">AUGUST</option>
+            <option value="SEPTEMBER">SEPTEMBER</option>
+            <option value="OCTOBER">OCTOBER</option>
+            <option value="NOVEMBER">NOVEMBER</option>
+            <option value="DECEMBER">DECEMBER</option>
+            <option value="JANUARY">JANUARY</option>
+            <option value="FEBRUARY">FEBRUARY</option>
+            <option value="MARCH">MARCH</option>
+          </select>
           <label style="font-weight:700;font-size:0.85rem;">Days:</label>
-          <input type="number" id="salDaysInput" value="31" min="28" max="31" style="width:65px;" onchange="markUnsaved()" />
+          <input type="text" inputmode="numeric" id="salDaysInput" value="30" style="width:55px;text-align:center;" onchange="markUnsaved()" />
           <select id="loadSavedMonthSelect" onchange="loadSavedMonthIntoSalary(this.value)">
             <option value="">Load Previous Month to Edit...</option>
           </select>
@@ -264,7 +299,7 @@
       </div>
       <p style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">
         Net = Basic + CL+ Amt - CL- Amt + Allowance - Food (-) - EPF (-) - ESI (-).
-        <strong>Reports only update after clicking Save Salary Month.</strong>
+        <strong>Manual typing only (mouse arrows disabled). Reports update only after Save Salary Month.</strong>
       </p>
       <div class="table-wrap">
         <table>
@@ -293,7 +328,7 @@
 
     <div id="report-saved" class="card">
       <div class="card-title">
-        <span>Saved Salary Months (<span id="reportYearLabel">2026 - 2027</span>)</span>
+        <span>Saved Salary Months (<span id="reportYearLabel">2026-27</span>)</span>
         <div class="search-wrap">
           <span class="search-ico">🔍</span>
           <input type="text" id="savedMonthSearch" placeholder="Search month..." oninput="renderSavedMonthsList()" />
@@ -340,7 +375,6 @@
       <div class="form-grid">
         <div class="form-group"><label>School Name</label><input type="text" id="setSchoolName" /></div>
         <div class="form-group"><label>Address</label><input type="text" id="setSchoolAddress" /></div>
-        <div class="form-group"><label>Default Month</label><input type="text" id="setStatementMonth" /></div>
       </div>
       <button class="btn btn-primary" onclick="saveSchoolSettings()">Save School Details</button>
     </div>
@@ -348,7 +382,7 @@
     <div class="card">
       <div class="card-title">Academic Years</div>
       <div class="toolbar-left" style="margin-bottom:12px;">
-        <input type="text" id="newYearInput" placeholder="e.g. 2028 - 2029" />
+        <input type="text" id="newYearInput" placeholder="e.g. 2028-29" />
         <button class="btn btn-secondary" onclick="addAcademicYear()">Add Year</button>
       </div>
       <div id="yearsList" style="font-size:0.9rem;"></div>
@@ -362,7 +396,7 @@
           Restore JSON
           <input type="file" accept=".json" style="display:none;" onchange="importBackupJSON(event)" />
         </label>
-        <button class="btn btn-outline" onclick="importLegacyStorage()">Import Old Browser Data (v6)</button>
+        <button class="btn btn-outline" onclick="importLegacyStorage()">Import Old Browser Data</button>
         <button class="btn btn-danger" onclick="clearAllStaffAndStartFresh()">Clear All Staff (Fresh Start)</button>
       </div>
     </div>
@@ -370,18 +404,22 @@
 </main>
 
 <script>
-  const STORAGE_KEY = "kyhss_salary_v7_clean";
-  const LEGACY_KEYS = ["kyhss_salary_v6", "kyhss_salary_software_v5", "kyhss_salary_software_v4", "kyhss_salary_data_v3"];
+  const STORAGE_KEY = "kyhss_salary_v8";
+  const LEGACY_KEYS = ["kyhss_salary_v7_clean", "kyhss_salary_v6", "kyhss_salary_software_v5", "kyhss_salary_software_v4", "kyhss_salary_data_v3"];
+  const MONTH_DAYS = {
+    APRIL: 30, MAY: 31, JUNE: 30, JULY: 31, AUGUST: 31, SEPTEMBER: 30,
+    OCTOBER: 31, NOVEMBER: 30, DECEMBER: 31, JANUARY: 31, FEBRUARY: 28, MARCH: 31
+  };
+  const MAX_STAFF_PER_SPLIT_PAGE = 25;
 
   function createDefaultState() {
     return {
       schoolName: "KYHSS ATHAVANAD",
       schoolAddress: "Athavanad, Malappuram, Kerala",
-      statementMonth: "MARCH 2026",
-      years: ["2025 - 2026", "2026 - 2027", "2027 - 2028"],
-      activeYear: "2026 - 2027",
+      years: ["2025-26", "2026-27", "2027-28"],
+      activeYear: "2026-27",
       staff: [],
-      draftSalary: { month: "MARCH 2026", daysInMonth: 31, rows: [] },
+      draftSalary: { month: "NOVEMBER", daysInMonth: 30, rows: [] },
       savedReports: {}
     };
   }
@@ -389,25 +427,43 @@
   let state = loadState();
   let hasUnsavedSalary = false;
 
+  function normalizeYear(y) {
+    return String(y || "2026-27").replace(/\s+/g, "").replace("2025-2026", "2025-26").replace("2026-2027", "2026-27").replace("2027-2028", "2027-28");
+  }
+
   function normalizeImported(parsed) {
     const base = createDefaultState();
     const staff = Array.isArray(parsed.staff) ? parsed.staff : [];
     const draftRows = (parsed.draftSalary && Array.isArray(parsed.draftSalary.rows))
       ? parsed.draftSalary.rows
       : JSON.parse(JSON.stringify(staff));
+
+    // Normalize savedReports keys so each year is strictly isolated
+    const savedReports = {};
+    if (parsed.savedReports && typeof parsed.savedReports === "object") {
+      Object.entries(parsed.savedReports).forEach(([yr, monthsObj]) => {
+        const ny = normalizeYear(yr);
+        savedReports[ny] = monthsObj || {};
+      });
+    }
+
+    const years = Array.isArray(parsed.years) && parsed.years.length
+      ? Array.from(new Set(parsed.years.map(normalizeYear)))
+      : base.years;
+    if (!years.includes("2026-27")) years.push("2026-27");
+
     return {
       schoolName: parsed.schoolName || base.schoolName,
       schoolAddress: parsed.schoolAddress || base.schoolAddress,
-      statementMonth: parsed.statementMonth || base.statementMonth,
-      years: Array.isArray(parsed.years) && parsed.years.length ? parsed.years : base.years,
-      activeYear: parsed.activeYear || base.activeYear,
+      years,
+      activeYear: normalizeYear(parsed.activeYear || "2026-27"),
       staff,
       draftSalary: {
-        month: (parsed.draftSalary && parsed.draftSalary.month) || parsed.statementMonth || "MARCH 2026",
-        daysInMonth: (parsed.draftSalary && parsed.draftSalary.daysInMonth) || 31,
+        month: ((parsed.draftSalary && parsed.draftSalary.month) || "NOVEMBER").split(" ")[0].toUpperCase(),
+        daysInMonth: (parsed.draftSalary && parsed.draftSalary.daysInMonth) || 30,
         rows: draftRows
       },
-      savedReports: parsed.savedReports && typeof parsed.savedReports === "object" ? parsed.savedReports : {}
+      savedReports
     };
   }
 
@@ -418,13 +474,13 @@
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.staff)) return normalizeImported(parsed);
       }
-      // Auto-migrate from previous version if present
       for (const k of LEGACY_KEYS) {
         const oldRaw = localStorage.getItem(k);
         if (!oldRaw) continue;
         const oldParsed = JSON.parse(oldRaw);
         if (oldParsed && Array.isArray(oldParsed.staff) && oldParsed.staff.length > 0) {
           const migrated = normalizeImported(oldParsed);
+          migrated.activeYear = "2026-27"; // Force current active year on migration
           localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
           return migrated;
         }
@@ -451,28 +507,26 @@
     alert("No previous staff data found in this browser.");
   }
 
-  function saveState() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  }
-
+  function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  function numVal(v) { const n = parseFloat(String(v).replace(/,/g, "")); return isNaN(n) ? 0 : n; }
   function fmt(n) { return Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function fmt0(n) { return Number(n || 0).toLocaleString("en-IN"); }
 
-  function calcRow(s, days = 31) {
-    const d = Number(days) || 31;
-    const basic = Number(s.basicPay) || 0;
-    const clPlusAmt = Math.round((basic / d) * (Number(s.clPlusDays) || 0));
-    const clMinusAmt = Math.round((basic / d) * (Number(s.clMinusDays) || 0));
-    const allowance = Number(s.allowance) || 0;
-    const food = Number(s.food) || 0;
-    const epf = Number(s.epf) || 0;
-    const esi = Number(s.esi) || 0;
+  function calcRow(s, days = 30) {
+    const d = Number(days) || 30;
+    const basic = numVal(s.basicPay);
+    const clPlusAmt = Math.round((basic / d) * numVal(s.clPlusDays));
+    const clMinusAmt = Math.round((basic / d) * numVal(s.clMinusDays));
+    const allowance = numVal(s.allowance);
+    const food = numVal(s.food);
+    const epf = numVal(s.epf);
+    const esi = numVal(s.esi);
     const net = Math.max(0, Math.round(basic + clPlusAmt - clMinusAmt + allowance - food - epf - esi));
     return { basic, clPlusAmt, clMinusAmt, allowance, food, epf, esi, net };
   }
 
   function splitAmountBalanced(amount, maxLimit = 10000) {
-    const amt = Math.round(Number(amount) || 0);
+    const amt = Math.round(numVal(amount));
     if (amt <= 0) return [];
     if (amt <= maxLimit) return [amt];
     if (maxLimit === 10000 && amt === 40000) return [9000, 9000, 8000, 7000, 7000];
@@ -503,12 +557,34 @@
   }
   document.querySelectorAll("nav.tabs button").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
 
-  function changeActiveYear(yr) { state.activeYear = yr; saveState(); renderAll(); }
-  function markUnsaved() { hasUnsavedSalary = true; const b = document.getElementById("saveStateBadge"); b.textContent = "Unsaved"; b.className = "badge unsaved"; }
+  function changeActiveYear(yr) {
+    state.activeYear = yr;
+    saveState();
+    renderAll();
+  }
+
+  function onMonthChange(monthName) {
+    state.draftSalary.month = monthName;
+    if (MONTH_DAYS[monthName]) {
+      state.draftSalary.daysInMonth = MONTH_DAYS[monthName];
+      document.getElementById("salDaysInput").value = MONTH_DAYS[monthName];
+    }
+    markUnsaved();
+    saveState();
+    renderSalaryTab();
+  }
+
+  function markUnsaved() {
+    hasUnsavedSalary = true;
+    const b = document.getElementById("saveStateBadge");
+    b.textContent = "Unsaved";
+    b.className = "badge unsaved";
+  }
 
   function renderYearDropdown() {
     const sel = document.getElementById("headerYearSelect");
     sel.innerHTML = state.years.map(y => `<option value="${y}" ${y === state.activeYear ? "selected" : ""}>${y}</option>`).join("");
+    document.getElementById("activeYearBadge").textContent = "Active";
     document.getElementById("reportYearLabel").textContent = state.activeYear;
   }
 
@@ -568,7 +644,7 @@
       name: document.getElementById("stName").value.trim().toUpperCase(),
       section: document.getElementById("stSection").value.trim(),
       gender: document.getElementById("stGender").value,
-      basicPay: Number(document.getElementById("stBasic").value) || 0,
+      basicPay: numVal(document.getElementById("stBasic").value),
       address: document.getElementById("stAddress").value.trim()
     };
     if (idx >= 0 && state.staff[idx]) {
@@ -618,7 +694,7 @@
       for (let i = 1; i < lines.length; i++) {
         const cols = lines[i].split(",").map(c => c.trim());
         if (cols.length >= 3 && cols[0] && cols[1]) {
-          const item = { staffId: cols[0], name: cols[1].toUpperCase(), section: cols[2] || "Staff", gender: (cols[3] || "Male").toLowerCase().startsWith("f") ? "Female" : "Male", basicPay: Number(cols[4]) || 0, address: cols[5] || "", clPlusDays: 0, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "" };
+          const item = { staffId: cols[0], name: cols[1].toUpperCase(), section: cols[2] || "Staff", gender: (cols[3] || "Male").toLowerCase().startsWith("f") ? "Female" : "Male", basicPay: numVal(cols[4]), address: cols[5] || "", clPlusDays: 0, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "" };
           state.staff.push(item);
           state.draftSalary.rows.push(JSON.parse(JSON.stringify(item)));
         }
@@ -630,13 +706,14 @@
 
   function renderSalaryTab() {
     const draft = state.draftSalary;
-    document.getElementById("salMonthInput").value = draft.month || state.statementMonth;
-    document.getElementById("salDaysInput").value = draft.daysInMonth || 31;
-    const keys = Object.keys(state.savedReports[state.activeYear] || {});
-    document.getElementById("loadSavedMonthSelect").innerHTML = `<option value="">Load Previous Month to Edit...</option>` + keys.map(k => `<option value="${k}">${k} (${state.activeYear})</option>`).join("");
+    document.getElementById("salMonthSelect").value = draft.month || "NOVEMBER";
+    document.getElementById("salDaysInput").value = draft.daysInMonth || 30;
+    const yearReports = state.savedReports[state.activeYear] || {};
+    const keys = Object.keys(yearReports);
+    document.getElementById("loadSavedMonthSelect").innerHTML = `<option value="">Load Previous Month to Edit (${state.activeYear})...</option>` + keys.map(k => `<option value="${k}">${k} ${state.activeYear}</option>`).join("");
 
     const rows = draft.rows || [];
-    const days = Number(draft.daysInMonth) || 31;
+    const days = numVal(draft.daysInMonth) || 30;
     let tBasic = 0, tClp = 0, tClm = 0, tAllow = 0, tFood = 0, tEpf = 0, tEsi = 0, tNet = 0;
 
     document.getElementById("salaryTableBody").innerHTML = rows.length
@@ -646,15 +723,15 @@
           return `
             <tr>
               <td class="center">${idx + 1}</td><td class="center"><strong>${s.staffId}</strong></td><td style="white-space:nowrap;">${s.name}</td><td class="center">${s.section}</td>
-              <td class="num"><input class="cell-input basic" type="number" value="${c.basic}" onchange="updateDraftField(${idx},'basicPay',this.value)" /></td>
-              <td class="center"><input class="cell-input" style="width:56px;" type="number" step="0.5" value="${s.clPlusDays || 0}" onchange="updateDraftField(${idx},'clPlusDays',this.value)" /></td>
+              <td class="num"><input class="cell-input basic" type="text" inputmode="decimal" value="${c.basic}" onchange="updateDraftField(${idx},'basicPay',this.value)" /></td>
+              <td class="center"><input class="cell-input" style="width:54px;" type="text" inputmode="decimal" value="${s.clPlusDays || 0}" onchange="updateDraftField(${idx},'clPlusDays',this.value)" /></td>
               <td class="num">${fmt0(c.clPlusAmt)}</td>
-              <td class="center"><input class="cell-input" style="width:56px;" type="number" step="0.5" value="${s.clMinusDays || 0}" onchange="updateDraftField(${idx},'clMinusDays',this.value)" /></td>
+              <td class="center"><input class="cell-input" style="width:54px;" type="text" inputmode="decimal" value="${s.clMinusDays || 0}" onchange="updateDraftField(${idx},'clMinusDays',this.value)" /></td>
               <td class="num">${fmt0(c.clMinusAmt)}</td>
-              <td class="num"><input class="cell-input" type="number" value="${c.allowance}" onchange="updateDraftField(${idx},'allowance',this.value)" /></td>
-              <td class="num"><input class="cell-input" type="number" value="${c.food}" onchange="updateDraftField(${idx},'food',this.value)" /></td>
-              <td class="num"><input class="cell-input" type="number" value="${c.epf}" onchange="updateDraftField(${idx},'epf',this.value)" /></td>
-              <td class="num"><input class="cell-input" type="number" value="${c.esi}" onchange="updateDraftField(${idx},'esi',this.value)" /></td>
+              <td class="num"><input class="cell-input" type="text" inputmode="decimal" value="${c.allowance}" onchange="updateDraftField(${idx},'allowance',this.value)" /></td>
+              <td class="num"><input class="cell-input" type="text" inputmode="decimal" value="${c.food}" onchange="updateDraftField(${idx},'food',this.value)" /></td>
+              <td class="num"><input class="cell-input" type="text" inputmode="decimal" value="${c.epf}" onchange="updateDraftField(${idx},'epf',this.value)" /></td>
+              <td class="num"><input class="cell-input" type="text" inputmode="decimal" value="${c.esi}" onchange="updateDraftField(${idx},'esi',this.value)" /></td>
               <td class="num net-val">${fmt(c.net)}</td>
               <td><input class="cell-input wide" type="text" value="${s.remarks || ""}" onchange="updateDraftField(${idx},'remarks',this.value)" /></td>
             </tr>`;
@@ -666,35 +743,43 @@
 
   function updateDraftField(idx, field, val) {
     const row = state.draftSalary.rows[idx]; if (!row) return;
-    row[field] = field === "remarks" ? val : (Number(val) || 0);
+    row[field] = field === "remarks" ? val : numVal(val);
     markUnsaved(); saveState(); renderSalaryTab();
   }
 
   function loadSavedMonthIntoSalary(monthKey) {
     if (!monthKey) return;
     const saved = (state.savedReports[state.activeYear] || {})[monthKey]; if (!saved) return;
-    state.draftSalary = { month: saved.month, daysInMonth: saved.daysInMonth || 31, rows: JSON.parse(JSON.stringify(saved.rows || [])) };
+    state.draftSalary = { month: saved.month, daysInMonth: saved.daysInMonth || 30, rows: JSON.parse(JSON.stringify(saved.rows || [])) };
     markUnsaved(); saveState(); renderSalaryTab();
   }
 
   function saveSalaryMonth() {
-    const month = (document.getElementById("salMonthInput").value || "").trim().toUpperCase();
-    const days = Number(document.getElementById("salDaysInput").value) || 31;
-    if (!month) return alert("Enter a month name.");
-    state.draftSalary.month = month; state.draftSalary.daysInMonth = days;
+    const month = document.getElementById("salMonthSelect").value;
+    const days = numVal(document.getElementById("salDaysInput").value) || 30;
+    state.draftSalary.month = month;
+    state.draftSalary.daysInMonth = days;
     if (!state.savedReports[state.activeYear]) state.savedReports[state.activeYear] = {};
-    state.savedReports[state.activeYear][month] = { month, daysInMonth: days, savedAt: new Date().toLocaleString(), rows: JSON.parse(JSON.stringify(state.draftSalary.rows)) };
+    state.savedReports[state.activeYear][month] = {
+      month,
+      year: state.activeYear,
+      daysInMonth: days,
+      savedAt: new Date().toLocaleString(),
+      rows: JSON.parse(JSON.stringify(state.draftSalary.rows))
+    };
     hasUnsavedSalary = false;
-    const b = document.getElementById("saveStateBadge"); b.textContent = "Saved"; b.className = "badge saved";
-    saveState(); renderAll(); alert(`Saved ${month} (${state.activeYear}) to Reports.`);
+    const b = document.getElementById("saveStateBadge");
+    b.textContent = "Saved"; b.className = "badge saved";
+    saveState(); renderAll();
+    alert(`Saved ${month} ${state.activeYear} to Reports.`);
   }
 
   function exportSalaryCSV() {
-    const rows = state.draftSalary.rows || []; const days = Number(state.draftSalary.daysInMonth) || 31;
+    const rows = state.draftSalary.rows || []; const days = numVal(state.draftSalary.daysInMonth) || 30;
     const header = "SL,STAFF ID,NAME,SECTION,BASIC,CL+ AMT,CL- AMT,ALLOWANCE,FOOD,EPF,ESI,NET SALARY";
     const lines = rows.map((s, i) => { const c = calcRow(s, days); return [i + 1, s.staffId, `"${s.name}"`, `"${s.section}"`, c.basic, c.clPlusAmt, c.clMinusAmt, c.allowance, c.food, c.epf, c.esi, c.net].join(","); });
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([[header, ...lines].join("\n")], { type: "text/csv" }));
-    a.download = `Salary_${state.draftSalary.month.replace(/\s+/g, "_")}.csv`; a.click();
+    a.download = `Salary_${state.draftSalary.month}_${state.activeYear}.csv`; a.click();
   }
 
   function switchReportSubtab(sub) {
@@ -713,21 +798,21 @@
       ? keys.map((k, i) => {
           const rec = yearReports[k];
           const totalNet = (rec.rows || []).reduce((sum, r) => sum + calcRow(r, rec.daysInMonth).net, 0);
-          return `<tr><td class="center">${i + 1}</td><td><strong>${rec.month}</strong></td><td class="center">${(rec.rows || []).length}</td><td class="num net-val">${fmt(totalNet)}</td><td>${rec.savedAt || "-"}</td><td class="center"><button class="icon-btn" title="View" onclick="openMonthInViewer('${rec.month.replace(/'/g,"\\'")}')">👁️</button> <button class="icon-btn" title="Edit" onclick="editSavedMonth('${rec.month.replace(/'/g,"\\'")}')">✏️</button> <button class="icon-btn danger" title="Delete" onclick="deleteSavedMonth('${rec.month.replace(/'/g,"\\'")}')">🗑️</button></td></tr>`;
+          return `<tr><td class="center">${i + 1}</td><td><strong>${rec.month} ${state.activeYear}</strong></td><td class="center">${(rec.rows || []).length}</td><td class="num net-val">${fmt(totalNet)}</td><td>${rec.savedAt || "-"}</td><td class="center"><button class="icon-btn" title="View" onclick="openMonthInViewer('${rec.month}')">👁️</button> <button class="icon-btn" title="Edit" onclick="editSavedMonth('${rec.month}')">✏️</button> <button class="icon-btn danger" title="Delete" onclick="deleteSavedMonth('${rec.month}')">🗑️</button></td></tr>`;
         }).join("")
       : `<tr><td colspan="6" class="center" style="color:var(--muted);">No saved salary months for ${state.activeYear}.</td></tr>`;
   }
 
   function openMonthInViewer(monthKey) { switchTab("report"); switchReportSubtab("viewer"); document.getElementById("reportMonthSelect").value = monthKey; renderSelectedReport(); }
   function editSavedMonth(monthKey) { loadSavedMonthIntoSalary(monthKey); switchTab("salary"); }
-  function deleteSavedMonth(monthKey) { if (!confirm(`Delete saved report for ${monthKey}?`)) return; delete state.savedReports[state.activeYear][monthKey]; saveState(); renderAll(); }
+  function deleteSavedMonth(monthKey) { if (!confirm(`Delete saved report for ${monthKey} ${state.activeYear}?`)) return; delete state.savedReports[state.activeYear][monthKey]; saveState(); renderAll(); }
 
   function renderReportTab() {
     renderSavedMonthsList();
     const yearReports = state.savedReports[state.activeYear] || {};
     const keys = Object.keys(yearReports);
     const sel = document.getElementById("reportMonthSelect"); const prev = sel.value;
-    sel.innerHTML = keys.length ? keys.map(k => `<option value="${k}">${k}</option>`).join("") : `<option value="">No saved months</option>`;
+    sel.innerHTML = keys.length ? keys.map(k => `<option value="${k}">${k} ${state.activeYear}</option>`).join("") : `<option value="">No saved months</option>`;
     if (prev && keys.includes(prev)) sel.value = prev;
     document.getElementById("printReportBtn").disabled = keys.length === 0;
     renderSelectedReport();
@@ -738,8 +823,9 @@
     const key = document.getElementById("reportMonthSelect").value;
     const mode = document.getElementById("reportModeSelect").value;
     const container = document.getElementById("reportViewerContent");
-    if (!key || !yearReports[key]) { container.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">Save a salary month in the Salary tab to view and print reports.</div>`; return; }
-    const rec = yearReports[key]; const rows = rec.rows || []; const days = Number(rec.daysInMonth) || 31;
+    if (!key || !yearReports[key]) { container.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">No saved salary report for ${state.activeYear}. Save from the Salary tab first.</div>`; return; }
+    const rec = yearReports[key]; const rows = rec.rows || []; const days = numVal(rec.daysInMonth) || 30;
+    const titleStr = `SALARY STATEMENT ${rec.month} ${state.activeYear}`;
 
     if (mode === "full") {
       let tBasic = 0, tClp = 0, tClm = 0, tAllow = 0, tFood = 0, tEpf = 0, tEsi = 0, tNet = 0;
@@ -748,13 +834,58 @@
         tBasic += c.basic; tClp += c.clPlusAmt; tClm += c.clMinusAmt; tAllow += c.allowance; tFood += c.food; tEpf += c.epf; tEsi += c.esi; tNet += c.net;
         return `<tr><td class="center">${i + 1}</td><td class="center">${s.staffId}</td><td>${s.name}</td><td class="center">${s.section}</td><td class="num">${fmt0(c.basic)}</td><td class="num">${fmt0(c.clPlusAmt)}</td><td class="num">${fmt0(c.clMinusAmt)}</td><td class="num">${fmt0(c.allowance)}</td><td class="num">${fmt0(c.food)}</td><td class="num">${fmt0(c.epf)}</td><td class="num">${fmt0(c.esi)}</td><td class="num net-val">${fmt(c.net)}</td></tr>`;
       }).join("");
-      container.innerHTML = `<div class="card"><div class="print-banner"><h2>${state.schoolName}</h2><p>FULL SALARY REPORT — ${rec.month} (${state.activeYear})</p></div><div class="table-wrap"><table><thead><tr><th class="center">SL</th><th class="center">STAFF ID</th><th>NAME</th><th class="center">SECTION</th><th class="num">BASIC</th><th class="num">CL+</th><th class="num">CL-</th><th class="num">ALLOW</th><th class="num">FOOD (-)</th><th class="num">EPF (-)</th><th class="num">ESI (-)</th><th class="num">NET SALARY</th></tr></thead><tbody>${body}</tbody><tfoot><tr style="background:#e2e8f0;font-weight:800;"><td colspan="4" class="center">TOTAL</td><td class="num">${fmt0(tBasic)}</td><td class="num">${fmt0(tClp)}</td><td class="num">${fmt0(tClm)}</td><td class="num">${fmt0(tAllow)}</td><td class="num">${fmt0(tFood)}</td><td class="num">${fmt0(tEpf)}</td><td class="num">${fmt0(tEsi)}</td><td class="num net-val">${fmt(tNet)}</td></tr></tfoot></table></div></div>`;
+      container.innerHTML = `<div class="card"><div class="print-banner"><h2>${state.schoolName}</h2><p>${titleStr}</p></div><div class="table-wrap"><table><thead><tr><th class="center">SL</th><th class="center">STAFF ID</th><th>NAME</th><th class="center">SECTION</th><th class="num">BASIC</th><th class="num">CL+</th><th class="num">CL-</th><th class="num">ALLOW</th><th class="num">FOOD (-)</th><th class="num">EPF (-)</th><th class="num">ESI (-)</th><th class="num">NET SALARY</th></tr></thead><tbody>${body}</tbody><tfoot><tr style="background:#e2e8f0;font-weight:800;"><td colspan="4" class="center">TOTAL</td><td class="num">${fmt0(tBasic)}</td><td class="num">${fmt0(tClp)}</td><td class="num">${fmt0(tClm)}</td><td class="num">${fmt0(tAllow)}</td><td class="num">${fmt0(tFood)}</td><td class="num">${fmt0(tEpf)}</td><td class="num">${fmt0(tEsi)}</td><td class="num net-val">${fmt(tNet)}</td></tr></tfoot></table></div></div>`;
     } else {
-      const sheets = [];
-      rows.forEach(s => { const net = calcRow(s, days).net; if (net <= 0) return; splitAmountBalanced(net, 10000).forEach((amt, idx) => { if (!sheets[idx]) sheets[idx] = []; sheets[idx].push({ staffId: s.staffId, name: s.name, section: s.section, amount: amt }); }); });
-      container.innerHTML = sheets.map((sheetRows, i) => {
+      // Build balanced amount splits first, then paginate at max 25 staff per page
+      const amountBuckets = [];
+      rows.forEach(s => {
+        const net = calcRow(s, days).net;
+        if (net <= 0) return;
+        splitAmountBalanced(net, 10000).forEach((amt, idx) => {
+          if (!amountBuckets[idx]) amountBuckets[idx] = [];
+          amountBuckets[idx].push({ staffId: s.staffId, name: s.name, section: s.section, amount: amt });
+        });
+      });
+
+      const pages = [];
+      amountBuckets.forEach(bucket => {
+        for (let i = 0; i < bucket.length; i += MAX_STAFF_PER_SPLIT_PAGE) {
+          pages.push(bucket.slice(i, i + MAX_STAFF_PER_SPLIT_PAGE));
+        }
+      });
+
+      container.innerHTML = pages.map((sheetRows, i) => {
         const total = sheetRows.reduce((sum, r) => sum + r.amount, 0);
-        return `<div class="split-sheet"><div class="split-sheet-meta">SHEET ${i + 1} OF ${sheets.length} (${state.activeYear})</div><div class="split-sheet-header"><h2>${state.schoolName}</h2><h3>SALARY STATEMENT ${rec.month}</h3></div><table><thead><tr><th>SL</th><th>STAFF ID</th><th>NAME</th><th>SECTION</th><th>AMOUNT</th><th>SIGN</th></tr></thead><tbody>${sheetRows.map((r, rIdx) => `<tr><td class="sl">${rIdx + 1}</td><td class="sid">${r.staffId}</td><td>${r.name}</td><td class="sec">${r.section}</td><td class="amt">${fmt(r.amount)}</td><td class="sign"></td></tr>`).join("")}<tr class="total-row"><td colspan="4" style="text-align:center;">TOTAL</td><td class="amt">${fmt(total)}</td><td></td></tr></tbody></table></div>`;
+        return `
+          <div class="split-sheet">
+            <div class="split-sheet-header">
+              <h2>${state.schoolName}</h2>
+              <h3>${titleStr}</h3>
+            </div>
+            <table>
+              <thead>
+                <tr><th>SL</th><th>STAFF ID</th><th>NAME</th><th>SECTION</th><th>AMOUNT</th><th>SIGN</th></tr>
+              </thead>
+              <tbody>
+                ${sheetRows.map((r, rIdx) => `
+                  <tr>
+                    <td class="sl">${rIdx + 1}</td>
+                    <td class="sid">${r.staffId}</td>
+                    <td>${r.name}</td>
+                    <td class="sec">${r.section}</td>
+                    <td class="amt">${fmt(r.amount)}</td>
+                    <td class="sign"></td>
+                  </tr>
+                `).join("")}
+                <tr class="total-row">
+                  <td colspan="4" style="text-align:center;">TOTAL</td>
+                  <td class="amt">${fmt(total)}</td>
+                  <td></td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="split-sheet-footer">${i + 1}</div>
+          </div>`;
       }).join("");
     }
   }
@@ -769,22 +900,14 @@
   function renderSettings() {
     document.getElementById("setSchoolName").value = state.schoolName;
     document.getElementById("setSchoolAddress").value = state.schoolAddress;
-    document.getElementById("setStatementMonth").value = state.statementMonth;
     document.getElementById("yearsList").innerHTML = state.years.map(y => `<span style="display:inline-block;margin-right:10px;padding:4px 10px;background:#e2e8f0;border-radius:6px;font-weight:700;">${y}${y === state.activeYear ? " (Active)" : ""}</span>`).join("");
   }
 
-  function saveSchoolSettings() { state.schoolName = document.getElementById("setSchoolName").value.trim() || "KYHSS ATHAVANAD"; state.schoolAddress = document.getElementById("setSchoolAddress").value.trim(); state.statementMonth = document.getElementById("setStatementMonth").value.trim().toUpperCase(); saveState(); renderAll(); alert("School details saved."); }
-  function addAcademicYear() { const val = document.getElementById("newYearInput").value.trim(); if (!val) return; if (!state.years.includes(val)) state.years.push(val); state.activeYear = val; document.getElementById("newYearInput").value = ""; saveState(); renderAll(); }
+  function saveSchoolSettings() { state.schoolName = document.getElementById("setSchoolName").value.trim() || "KYHSS ATHAVANAD"; state.schoolAddress = document.getElementById("setSchoolAddress").value.trim(); saveState(); renderAll(); alert("School details saved."); }
+  function addAcademicYear() { const val = normalizeYear(document.getElementById("newYearInput").value.trim()); if (!val) return; if (!state.years.includes(val)) state.years.push(val); state.activeYear = val; document.getElementById("newYearInput").value = ""; saveState(); renderAll(); }
   function exportBackupJSON() { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" })); a.download = "kyhss_salary_backup.json"; a.click(); }
   function importBackupJSON(event) { const file = event.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = (e) => { try { const parsed = JSON.parse(e.target.result); if (parsed && Array.isArray(parsed.staff)) { state = normalizeImported(parsed); saveState(); renderAll(); alert("Backup restored."); } } catch (err) { alert("Invalid JSON."); } event.target.value = ""; }; reader.readAsText(file); }
-
-  function clearAllStaffAndStartFresh() {
-    if (!confirm("Remove all current staff and start with an empty staff register? (Saved month reports will stay unless deleted.)")) return;
-    state.staff = [];
-    state.draftSalary.rows = [];
-    saveState();
-    renderAll();
-  }
+  function clearAllStaffAndStartFresh() { if (!confirm("Remove all current staff and start with an empty staff register?")) return; state.staff = []; state.draftSalary.rows = []; saveState(); renderAll(); }
 
   function renderAll() { renderYearDropdown(); renderHome(); renderStaffTable(); renderSalaryTab(); renderReportTab(); renderSettings(); }
   renderAll();
