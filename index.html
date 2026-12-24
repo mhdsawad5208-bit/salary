@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -110,6 +110,7 @@
     .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
 
     .icon-btn { width: 32px; height: 32px; border-radius: 6px; border: 1px solid var(--border); background: #fff; color: var(--text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 0.9rem; }
+    .icon-btn:hover { background: #e2e8f0; }
     .icon-btn.danger { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
 
     .search-wrap { position: relative; display: inline-flex; align-items: center; }
@@ -119,7 +120,9 @@
     .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
     .toolbar-left, .toolbar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
-    input[type="text"], input[type="number"], input[type="email"], input[type="password"], select { padding: 7px 10px; border: 1px solid var(--border); border-radius: 5px; font-size: 0.86rem; background: #fff; color: var(--text); }
+    input[type="text"], input[type="number"], input[type="email"], input[type="password"], input[type="date"], select {
+      padding: 7px 10px; border: 1px solid var(--border); border-radius: 5px; font-size: 0.86rem; background: #fff; color: var(--text);
+    }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 12px; }
     .form-group label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
     .form-group input, .form-group select { width: 100%; }
@@ -136,9 +139,10 @@
     .cell-input.wide { width: 120px; text-align: left; }
     .cell-input.basic { width: 88px; font-weight: 600; }
     .net-val { font-weight: 800; color: #166534; }
+    .warn-text { color: #b91c1c; font-weight: 700; }
 
     .receipt-card { border: 1.5px solid #0f172a; border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; background: #fff; }
-    .receipt-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #cbd5e1; padding-bottom: 8px; margin-bottom: 10px; font-weight: 700; }
+    .receipt-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #cbd5e1; padding-bottom: 8px; margin-bottom: 10px; font-weight: 700; flex-wrap: wrap; gap: 8px; }
 
     @media print {
       #loginScreen, header, nav.tabs, .subtabs, .no-print { display: none !important; }
@@ -239,20 +243,10 @@
               <label>Section / Designation</label>
               <input type="text" id="stSection" list="sectionSuggestions" required placeholder="HM / VICE PRINCIPAL / HSS / HS / OFFICE / ACCOUNTANT / AI TEC / PRO" />
               <datalist id="sectionSuggestions">
-                <option value="HM"></option>
-                <option value="VICE PRINCIPAL"></option>
-                <option value="HSS"></option>
-                <option value="HS"></option>
-                <option value="IT"></option>
-                <option value="PET"></option>
-                <option value="CE"></option>
-                <option value="UPS"></option>
-                <option value="LP"></option>
-                <option value="KG"></option>
-                <option value="OFFICE"></option>
-                <option value="ACCOUNTANT"></option>
-                <option value="AI TEC"></option>
-                <option value="PRO"></option>
+                <option value="HM"></option><option value="VICE PRINCIPAL"></option><option value="HSS"></option>
+                <option value="HS"></option><option value="IT"></option><option value="PET"></option><option value="CE"></option>
+                <option value="UPS"></option><option value="LP"></option><option value="KG"></option>
+                <option value="OFFICE"></option><option value="ACCOUNTANT"></option><option value="AI TEC"></option><option value="PRO"></option>
               </datalist>
             </div>
             <div class="form-group"><label>Gender</label><select id="stGender"><option value="Male">Male</option><option value="Female">Female</option></select></div>
@@ -307,6 +301,7 @@
               <option value="JULY">JULY</option><option value="AUGUST">AUGUST</option><option value="SEPTEMBER">SEPTEMBER</option>
               <option value="OCTOBER">OCTOBER</option><option value="NOVEMBER">NOVEMBER</option><option value="DECEMBER">DECEMBER</option>
               <option value="JANUARY">JANUARY</option><option value="FEBRUARY">FEBRUARY</option><option value="MARCH">MARCH</option>
+              <option value="CAUTION DEPOSIT MARCH">CAUTION DEPOSIT MARCH</option>
             </select>
             <label style="font-weight:700;font-size:0.85rem;">Days:</label>
             <input type="text" inputmode="numeric" id="salDaysInput" value="30" style="width:55px;text-align:center;" onchange="markUnsaved()" />
@@ -321,7 +316,7 @@
         </div>
         <p style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">
           Order: HM → Vice Principal → HSS → HS → IT/PET/CE → UP/UPS → LP → KG → Office → Accountant → AI Tec → PRO.
-          New staff added after a saved month automatically appear in the next month's draft in proper order.
+          Months include both <strong>MARCH</strong> and <strong>CAUTION DEPOSIT MARCH</strong>.
         </p>
         <div class="table-wrap">
           <table>
@@ -341,32 +336,55 @@
       </div>
     </section>
 
-    <!-- CAUTION DEPOSIT (ANNUAL, MAX ₹10,000 PER RECEIPT) -->
+    <!-- CAUTION DEPOSIT (VACATION RETENTION -> MARCH INCOME RECEIPTS, 1 STAFF/RECEIPT, MAX ₹10,000) -->
     <section id="tab-caution" class="tab-panel">
       <div class="card">
-        <div class="card-title">Caution Deposit — Split Receipts (Max ₹10,000 / Receipt)</div>
+        <div class="card-title">Caution Deposit — Vacation Salary Income Receipts (Max ₹10,000 / Receipt, 1 Staff / Receipt)</div>
         <div class="toolbar no-print">
           <div class="toolbar-left">
-            <label style="font-weight:700;font-size:0.85rem;">Source:</label>
-            <select id="cdSourceSelect" onchange="rebuildCautionReceipts()">
-              <option value="draft">Current Draft Salary Total</option>
-              <option value="saved">Saved Month Total</option>
-              <option value="custom">Custom Amount</option>
+            <label style="font-weight:700;font-size:0.85rem;">Load Retention Base From:</label>
+            <select id="cdSourceMonth" onchange="loadRetentionBaseFromMonth(this.value)">
+              <option value="">Manual / Keep Current</option>
+              <option value="APRIL">APRIL (Saved)</option>
+              <option value="MAY">MAY (Saved)</option>
+              <option value="MARCH">MARCH (Saved)</option>
             </select>
-            <select id="cdSavedMonthSelect" onchange="rebuildCautionReceipts()" style="display:none;"></select>
-            <input type="text" inputmode="decimal" id="cdCustomAmount" placeholder="Custom ₹" style="width:120px;display:none;" oninput="rebuildCautionReceipts()" />
-            <label style="font-weight:700;font-size:0.85rem;">Receipt Prefix:</label>
-            <input type="text" id="cdPrefix" value="CD-2026-" style="width:110px;" oninput="rebuildCautionReceipts()" />
+            <label style="font-weight:700;font-size:0.85rem;">Prefix:</label>
+            <input type="text" id="cdPrefix" value="CD-" style="width:85px;" oninput="rebuildCautionReceipts()" />
             <label style="font-weight:700;font-size:0.85rem;">Start No:</label>
-            <input type="text" inputmode="numeric" id="cdStartNo" value="1" style="width:65px;text-align:center;" oninput="rebuildCautionReceipts()" />
+            <input type="text" inputmode="numeric" id="cdStartNo" value="101" style="width:70px;text-align:center;" oninput="rebuildCautionReceipts()" />
+            <label style="font-weight:700;font-size:0.85rem;">Filter:</label>
+            <select id="cdFilterStatus" onchange="renderCautionReceipts()">
+              <option value="all">All Receipts</option>
+              <option value="pending">Pending Only</option>
+              <option value="settled">Settled Only</option>
+            </select>
           </div>
           <div class="toolbar-right">
-            <button class="btn btn-secondary" onclick="saveCautionDeposit()">Save Caution Deposit</button>
+            <button class="btn btn-secondary" onclick="saveCautionDeposit(true)">Save & Sync to March</button>
             <button class="btn btn-outline" onclick="exportCautionCSV()">Export CSV</button>
             <button class="btn btn-primary" onclick="window.print()">Print Receipts</button>
           </div>
         </div>
-        <div id="cdSummary" style="font-size:0.9rem;margin-bottom:14px;font-weight:700;"></div>
+
+        <p style="font-size:0.82rem;color:var(--muted);margin-bottom:12px;">
+          12 months work cheythaal 11 months salary kodukkum; 1 vacation month (April/May) retention aayi <strong>CAUTION DEPOSIT MARCH</strong>-il income receipt aayi varum.
+          Oru receipt-il <strong>oru staff maathram</strong>, max <strong>₹10,000</strong>. (e.g., ₹11,000 → ₹6,000 + ₹5,000). Date-wise batch settle cheyyaam.
+        </p>
+
+        <div class="table-wrap" style="margin-bottom:16px;">
+          <table>
+            <thead>
+              <tr>
+                <th class="center">SL</th><th class="center">STAFF ID</th><th>NAME</th><th class="center">SECTION</th>
+                <th class="num">RETENTION AMT (₹)</th><th class="center">SPLITS (≤ ₹10k)</th><th class="center">ACTION</th>
+              </tr>
+            </thead>
+            <tbody id="cdStaffBody"></tbody>
+          </table>
+        </div>
+
+        <div id="cdSummary" style="font-size:0.9rem;margin-bottom:12px;font-weight:700;"></div>
         <div id="cdReceiptsContainer"></div>
       </div>
     </section>
@@ -475,12 +493,17 @@
   const FB_COLLECTION = "kyhss_salary_app";
   const FB_DOC_ID = "main_state";
 
-  const STORAGE_KEY = "kyhss_salary_v11_cd";
-  const LEGACY_KEYS = ["kyhss_salary_v10_order", "kyhss_salary_v9_fb", "kyhss_salary_v8", "kyhss_salary_v7_clean", "kyhss_salary_v6", "kyhss_salary_software_v5"];
-  const MONTH_ORDER = ["APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER", "JANUARY", "FEBRUARY", "MARCH"];
+  const STORAGE_KEY = "kyhss_salary_v12_cd_march";
+  const LEGACY_KEYS = ["kyhss_salary_v11_cd", "kyhss_salary_v10_order", "kyhss_salary_v9_fb", "kyhss_salary_v8"];
+  const MONTH_ORDER = [
+    "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER",
+    "OCTOBER", "NOVEMBER", "DECEMBER", "JANUARY", "FEBRUARY",
+    "MARCH", "CAUTION DEPOSIT MARCH"
+  ];
   const MONTH_DAYS = {
     APRIL: 30, MAY: 31, JUNE: 30, JULY: 31, AUGUST: 31, SEPTEMBER: 30,
-    OCTOBER: 31, NOVEMBER: 30, DECEMBER: 31, JANUARY: 31, FEBRUARY: 28, MARCH: 31
+    OCTOBER: 31, NOVEMBER: 30, DECEMBER: 31, JANUARY: 31, FEBRUARY: 28,
+    MARCH: 31, "CAUTION DEPOSIT MARCH": 31
   };
   const MAX_STAFF_PER_SPLIT_PAGE = 25;
   const MAX_RECEIPT_AMOUNT = 10000;
@@ -498,18 +521,13 @@
     }, 150);
   });
 
-  function showLoginError(msg) {
-    const el = document.getElementById("loginError");
-    el.textContent = msg;
-    el.style.display = "block";
-  }
+  function showLoginError(msg) { const el = document.getElementById("loginError"); el.textContent = msg; el.style.display = "block"; }
 
   document.getElementById("loginForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const email = (document.getElementById("loginEmail").value || "").trim();
     const pass = document.getElementById("loginPassword").value || "";
-    const errBox = document.getElementById("loginError");
-    errBox.style.display = "none";
+    document.getElementById("loginError").style.display = "none";
     if (!email || !email.includes("@")) { showLoginError("Please enter a valid email address."); return; }
     if (!pass) { showLoginError("Please enter your password."); return; }
     const btn = document.getElementById("loginSubmitBtn");
@@ -520,10 +538,7 @@
   });
 
   function logoutUser() {
-    auth.signOut().then(() => {
-      document.getElementById("loginEmail").value = "";
-      document.getElementById("loginPassword").value = "";
-    });
+    auth.signOut().then(() => { document.getElementById("loginEmail").value = ""; document.getElementById("loginPassword").value = ""; });
   }
 
   let unsubSnapshot = null;
@@ -540,7 +555,6 @@
     }
   });
 
-  // Designation / Section order: HM -> Vice Principal -> HSS -> HS -> IT/PET/CE -> UP/UPS -> LP -> KG -> Office -> Accountant -> AI Tec -> PRO
   function sectionRank(sec) {
     const s = String(sec || "").toUpperCase().trim();
     if (s === "HM" || s.includes("HEADMASTER") || (s.includes("PRINCIPAL") && !s.includes("VICE"))) return 1;
@@ -562,11 +576,9 @@
 
   function sortBySectionOrder(list) {
     return [...list].sort((a, b) => {
-      const ra = sectionRank(a.section);
-      const rb = sectionRank(b.section);
+      const ra = sectionRank(a.section); const rb = sectionRank(b.section);
       if (ra !== rb) return ra - rb;
-      const sa = String(a.section || "").toUpperCase();
-      const sb = String(b.section || "").toUpperCase();
+      const sa = String(a.section || "").toUpperCase(); const sb = String(b.section || "").toUpperCase();
       if (sa !== sb) return sa.localeCompare(sb);
       return String(a.name || "").localeCompare(String(b.name || ""));
     });
@@ -590,7 +602,6 @@
   let hasUnsavedSalary = false;
   let syncTimer = null;
   let isApplyingRemote = false;
-  let currentReceipts = [];
 
   function normalizeYear(y) {
     return String(y || "2026-27").replace(/\s+/g, "").replace("2025-2026", "2025-26").replace("2026-2027", "2026-27").replace("2027-2028", "2027-28");
@@ -599,11 +610,7 @@
   function normalizeImported(parsed) {
     const base = createDefaultState();
     const staff = sortBySectionOrder(Array.isArray(parsed.staff) ? parsed.staff : []);
-    const draftRows = sortBySectionOrder(
-      (parsed.draftSalary && Array.isArray(parsed.draftSalary.rows))
-        ? parsed.draftSalary.rows
-        : JSON.parse(JSON.stringify(staff))
-    );
+    const draftRows = sortBySectionOrder((parsed.draftSalary && Array.isArray(parsed.draftSalary.rows)) ? parsed.draftSalary.rows : JSON.parse(JSON.stringify(staff)));
     const savedReports = {};
     if (parsed.savedReports && typeof parsed.savedReports === "object") {
       Object.entries(parsed.savedReports).forEach(([yr, monthsObj]) => {
@@ -618,7 +625,6 @@
     }
     const years = Array.isArray(parsed.years) && parsed.years.length ? Array.from(new Set(parsed.years.map(normalizeYear))) : base.years;
     if (!years.includes("2026-27")) years.push("2026-27");
-
     return {
       schoolName: parsed.schoolName || base.schoolName,
       schoolAddress: parsed.schoolAddress || base.schoolAddress,
@@ -626,7 +632,7 @@
       activeYear: normalizeYear(parsed.activeYear || "2026-27"),
       staff,
       draftSalary: {
-        month: ((parsed.draftSalary && parsed.draftSalary.month) || "NOVEMBER").split(" ")[0].toUpperCase(),
+        month: (parsed.draftSalary && parsed.draftSalary.month) || "NOVEMBER",
         daysInMonth: (parsed.draftSalary && parsed.draftSalary.daysInMonth) || 30,
         rows: draftRows
       },
@@ -639,18 +645,14 @@
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.staff)) return normalizeImported(parsed);
-      }
+      if (raw) { const parsed = JSON.parse(raw); if (parsed && Array.isArray(parsed.staff)) return normalizeImported(parsed); }
       for (const k of LEGACY_KEYS) {
         const oldRaw = localStorage.getItem(k);
         if (!oldRaw) continue;
         const oldParsed = JSON.parse(oldRaw);
         if (oldParsed && Array.isArray(oldParsed.staff) && oldParsed.staff.length > 0) {
           const migrated = normalizeImported(oldParsed);
-          migrated.activeYear = "2026-27";
-          migrated.updatedAt = Date.now();
+          migrated.activeYear = "2026-27"; migrated.updatedAt = Date.now();
           localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
           return migrated;
         }
@@ -666,57 +668,35 @@
         if (!oldRaw) continue;
         const oldParsed = JSON.parse(oldRaw);
         if (oldParsed && Array.isArray(oldParsed.staff) && oldParsed.staff.length > 0) {
-          state = normalizeImported(oldParsed);
-          saveState(); renderAll();
-          alert(`Imported ${state.staff.length} staff records from ${k}.`);
-          return;
+          state = normalizeImported(oldParsed); saveState(); renderAll();
+          alert(`Imported ${state.staff.length} staff records from ${k}.`); return;
         }
       } catch (e) {}
     }
     alert("No previous staff data found in this browser.");
   }
 
-  function saveState() {
-    state.updatedAt = Date.now();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    if (!isApplyingRemote) scheduleFirestorePush();
-  }
-
-  function setCloudBadge(text, cls) {
-    const el = document.getElementById("cloudBadge");
-    el.textContent = text;
-    el.className = "badge " + cls;
-  }
+  function saveState() { state.updatedAt = Date.now(); localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); if (!isApplyingRemote) scheduleFirestorePush(); }
+  function setCloudBadge(text, cls) { const el = document.getElementById("cloudBadge"); el.textContent = text; el.className = "badge " + cls; }
 
   function startFirestoreSync() {
     if (unsubSnapshot) unsubSnapshot();
     setCloudBadge("Syncing...", "unsaved");
-    const docRef = db.collection(FB_COLLECTION).doc(FB_DOC_ID);
-    unsubSnapshot = docRef.onSnapshot((snap) => {
+    unsubSnapshot = db.collection(FB_COLLECTION).doc(FB_DOC_ID).onSnapshot((snap) => {
       if (snap.exists) {
         const remote = snap.data();
         if (remote && Array.isArray(remote.staff) && (Number(remote.updatedAt) || 0) > (Number(state.updatedAt) || 0)) {
-          isApplyingRemote = true;
-          state = normalizeImported(remote);
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          renderAll();
-          isApplyingRemote = false;
+          isApplyingRemote = true; state = normalizeImported(remote);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); renderAll(); isApplyingRemote = false;
         }
         setCloudBadge("Cloud Synced", "cloud");
       } else if (state.staff.length > 0 || Object.keys(state.savedReports).length > 0) {
         pushToFirestore(false);
-      } else {
-        setCloudBadge("Cloud Ready", "cloud");
-      }
+      } else { setCloudBadge("Cloud Ready", "cloud"); }
     }, () => { setCloudBadge("Local", ""); });
   }
 
-  function scheduleFirestorePush() {
-    if (!auth.currentUser) return;
-    clearTimeout(syncTimer);
-    syncTimer = setTimeout(() => pushToFirestore(false), 600);
-  }
-
+  function scheduleFirestorePush() { if (!auth.currentUser) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => pushToFirestore(false), 600); }
   function pushToFirestore(showAlert) {
     if (!auth.currentUser) { if (showAlert) alert("Please sign in first."); return; }
     setCloudBadge("Syncing...", "unsaved");
@@ -742,18 +722,19 @@
     return { basic, clPlusAmt, clMinusAmt, allowance, food, epf, esi, net };
   }
 
-  function splitAmountBalanced(amount, maxLimit = 10000) {
-    const amt = Math.round(numVal(amount));
-    if (amt <= 0) return [];
-    if (amt <= maxLimit) return [amt];
+  // Split one staff's retention amount into <= 10,000 parts (e.g., 11000 -> [6000, 5000])
+  function splitStaffRetention(amt) {
+    const total = Math.max(0, Math.round(numVal(amt)));
+    if (total <= 0) return [];
+    if (total <= MAX_RECEIPT_AMOUNT) return [total];
     const parts = [];
-    let rem = amt;
-    while (rem > 0) {
-      if (rem <= maxLimit) { parts.push(rem); break; }
-      const chunk = Math.min(9500, maxLimit);
-      parts.push(chunk);
-      rem -= chunk;
+    let rem = total;
+    while (rem > MAX_RECEIPT_AMOUNT) {
+      const part = rem - MAX_RECEIPT_AMOUNT <= MAX_RECEIPT_AMOUNT ? Math.round(rem / 2) : MAX_RECEIPT_AMOUNT;
+      parts.push(part);
+      rem -= part;
     }
+    if (rem > 0) parts.push(rem);
     return parts;
   }
 
@@ -765,21 +746,12 @@
   document.querySelectorAll("nav.tabs button").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
 
   function changeActiveYear(yr) { state.activeYear = yr; saveState(); renderAll(); }
-
   function onMonthChange(monthName) {
     state.draftSalary.month = monthName;
-    if (MONTH_DAYS[monthName]) {
-      state.draftSalary.daysInMonth = MONTH_DAYS[monthName];
-      document.getElementById("salDaysInput").value = MONTH_DAYS[monthName];
-    }
+    if (MONTH_DAYS[monthName]) { state.draftSalary.daysInMonth = MONTH_DAYS[monthName]; document.getElementById("salDaysInput").value = MONTH_DAYS[monthName]; }
     markUnsaved(); saveState(); renderSalaryTab();
   }
-
-  function markUnsaved() {
-    hasUnsavedSalary = true;
-    const b = document.getElementById("saveStateBadge");
-    b.textContent = "Unsaved"; b.className = "badge unsaved";
-  }
+  function markUnsaved() { hasUnsavedSalary = true; const b = document.getElementById("saveStateBadge"); b.textContent = "Unsaved"; b.className = "badge unsaved"; }
 
   function renderYearDropdown() {
     const sel = document.getElementById("headerYearSelect");
@@ -797,10 +769,7 @@
     const yearReports = state.savedReports[state.activeYear] || {};
     const keys = Object.keys(yearReports);
     let lastNet = 0;
-    if (keys.length) {
-      const last = yearReports[keys[keys.length - 1]];
-      lastNet = (last.rows || []).reduce((sum, r) => sum + calcRow(r, last.daysInMonth).net, 0);
-    }
+    if (keys.length) { const last = yearReports[keys[keys.length - 1]]; lastNet = (last.rows || []).reduce((sum, r) => sum + calcRow(r, last.daysInMonth).net, 0); }
     document.getElementById("statTotalStaff").textContent = total;
     document.getElementById("statMaleStaff").textContent = male;
     document.getElementById("statFemaleStaff").textContent = female;
@@ -811,8 +780,7 @@
     state.staff.forEach(s => {
       const sec = s.section || "Other";
       if (!map[sec]) map[sec] = { total: 0, male: 0, female: 0 };
-      map[sec].total++;
-      if (s.gender === "Male") map[sec].male++; else map[sec].female++;
+      map[sec].total++; if (s.gender === "Male") map[sec].male++; else map[sec].female++;
     });
     const sortedSecs = Object.entries(map).sort((a, b) => sectionRank(a[0]) - sectionRank(b[0]) || a[0].localeCompare(b[0]));
     document.getElementById("homeSectionBody").innerHTML = sortedSecs.length
@@ -837,7 +805,6 @@
       : `<tr><td colspan="8" class="center" style="color:var(--muted);">Staff register is empty. Add staff or upload CSV.</td></tr>`;
   }
 
-  // When adding new staff, keep saved reports untouched and add new staff into the next month's draft in proper order
   document.getElementById("staffForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const idx = Number(document.getElementById("editStaffIndex").value);
@@ -874,19 +841,15 @@
   function editStaff(idx) {
     const s = state.staff[idx]; if (!s) return;
     document.getElementById("editStaffIndex").value = idx;
-    document.getElementById("stId").value = s.staffId;
-    document.getElementById("stName").value = s.name;
-    document.getElementById("stSection").value = s.section;
-    document.getElementById("stGender").value = s.gender;
-    document.getElementById("stBasic").value = s.basicPay;
-    document.getElementById("stAddress").value = s.address || "";
+    document.getElementById("stId").value = s.staffId; document.getElementById("stName").value = s.name;
+    document.getElementById("stSection").value = s.section; document.getElementById("stGender").value = s.gender;
+    document.getElementById("stBasic").value = s.basicPay; document.getElementById("stAddress").value = s.address || "";
     document.getElementById("staffSubmitBtn").textContent = "Update Staff";
   }
 
   function deleteStaff(idx) {
     if (!confirm("Delete this staff member?")) return;
-    const removed = state.staff[idx];
-    state.staff.splice(idx, 1);
+    const removed = state.staff[idx]; state.staff.splice(idx, 1);
     if (removed) state.draftSalary.rows = state.draftSalary.rows.filter(r => r.staffId !== removed.staffId);
     saveState(); renderAll();
   }
@@ -895,9 +858,7 @@
 
   function downloadStaffCSVTemplate() {
     const csv = "staffId,name,section,gender,basicPay,address\nKYS_01,SAMPLE STAFF,HSS,Female,15000,Athavanad\n";
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    a.download = "staff_template.csv"; a.click();
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "staff_template.csv"; a.click();
   }
 
   function handleBulkCSV(event) {
@@ -909,12 +870,10 @@
         const cols = lines[i].split(",").map(c => c.trim());
         if (cols.length >= 3 && cols[0] && cols[1]) {
           const item = { staffId: cols[0], name: cols[1].toUpperCase(), section: (cols[2] || "Staff").toUpperCase(), gender: (cols[3] || "Male").toLowerCase().startsWith("f") ? "Female" : "Male", basicPay: numVal(cols[4]), address: cols[5] || "", clPlusDays: 0, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "" };
-          state.staff.push(item);
-          state.draftSalary.rows.push(JSON.parse(JSON.stringify(item)));
+          state.staff.push(item); state.draftSalary.rows.push(JSON.parse(JSON.stringify(item)));
         }
       }
-      state.staff = sortBySectionOrder(state.staff);
-      state.draftSalary.rows = sortBySectionOrder(state.draftSalary.rows);
+      state.staff = sortBySectionOrder(state.staff); state.draftSalary.rows = sortBySectionOrder(state.draftSalary.rows);
       saveState(); renderAll(); event.target.value = "";
     };
     reader.readAsText(file);
@@ -928,16 +887,10 @@
     const keys = Object.keys(yearReports);
     document.getElementById("loadSavedMonthSelect").innerHTML = `<option value="">Load Previous Month to Edit (${state.activeYear})...</option>` + keys.map(k => `<option value="${k}">${k} ${state.activeYear}</option>`).join("");
 
-    // Ensure every staff member in state.staff exists in draft.rows
     const existingIds = new Set((draft.rows || []).map(r => r.staffId));
-    state.staff.forEach(st => {
-      if (!existingIds.has(st.staffId)) {
-        draft.rows.push({ ...st, clPlusDays: 0, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "" });
-      }
-    });
+    state.staff.forEach(st => { if (!existingIds.has(st.staffId)) draft.rows.push({ ...st, clPlusDays: 0, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "" }); });
 
-    const rows = sortBySectionOrder(draft.rows || []);
-    draft.rows = rows;
+    const rows = sortBySectionOrder(draft.rows || []); draft.rows = rows;
     const days = numVal(draft.daysInMonth) || 30;
     let tBasic = 0, tClp = 0, tClm = 0, tAllow = 0, tFood = 0, tEpf = 0, tEsi = 0, tNet = 0;
 
@@ -945,21 +898,7 @@
       ? rows.map((s, idx) => {
           const c = calcRow(s, days);
           tBasic += c.basic; tClp += c.clPlusAmt; tClm += c.clMinusAmt; tAllow += c.allowance; tFood += c.food; tEpf += c.epf; tEsi += c.esi; tNet += c.net;
-          return `
-            <tr>
-              <td class="center">${idx + 1}</td><td class="center"><strong>${s.staffId}</strong></td><td style="white-space:nowrap;">${s.name}</td><td class="center">${s.section}</td>
-              <td class="num"><input class="cell-input basic" type="text" inputmode="decimal" value="${c.basic}" onchange="updateDraftField(${idx},'basicPay',this.value)" /></td>
-              <td class="center"><input class="cell-input" style="width:54px;" type="text" inputmode="decimal" value="${s.clPlusDays || 0}" onchange="updateDraftField(${idx},'clPlusDays',this.value)" /></td>
-              <td class="num">${fmt0(c.clPlusAmt)}</td>
-              <td class="center"><input class="cell-input" style="width:54px;" type="text" inputmode="decimal" value="${s.clMinusDays || 0}" onchange="updateDraftField(${idx},'clMinusDays',this.value)" /></td>
-              <td class="num">${fmt0(c.clMinusAmt)}</td>
-              <td class="num"><input class="cell-input" type="text" inputmode="decimal" value="${c.allowance}" onchange="updateDraftField(${idx},'allowance',this.value)" /></td>
-              <td class="num"><input class="cell-input" type="text" inputmode="decimal" value="${c.food}" onchange="updateDraftField(${idx},'food',this.value)" /></td>
-              <td class="num"><input class="cell-input" type="text" inputmode="decimal" value="${c.epf}" onchange="updateDraftField(${idx},'epf',this.value)" /></td>
-              <td class="num"><input class="cell-input" type="text" inputmode="decimal" value="${c.esi}" onchange="updateDraftField(${idx},'esi',this.value)" /></td>
-              <td class="num net-val">${fmt(c.net)}</td>
-              <td><input class="cell-input wide" type="text" value="${s.remarks || ""}" onchange="updateDraftField(${idx},'remarks',this.value)" /></td>
-            </tr>`;
+          return `<tr><td class="center">${idx + 1}</td><td class="center"><strong>${s.staffId}</strong></td><td style="white-space:nowrap;">${s.name}</td><td class="center">${s.section}</td><td class="num"><input class="cell-input basic" type="text" inputmode="decimal" value="${c.basic}" onchange="updateDraftField(${idx},'basicPay',this.value)" /></td><td class="center"><input class="cell-input" style="width:54px;" type="text" inputmode="decimal" value="${s.clPlusDays || 0}" onchange="updateDraftField(${idx},'clPlusDays',this.value)" /></td><td class="num">${fmt0(c.clPlusAmt)}</td><td class="center"><input class="cell-input" style="width:54px;" type="text" inputmode="decimal" value="${s.clMinusDays || 0}" onchange="updateDraftField(${idx},'clMinusDays',this.value)" /></td><td class="num">${fmt0(c.clMinusAmt)}</td><td class="num"><input class="cell-input" type="text" inputmode="decimal" value="${c.allowance}" onchange="updateDraftField(${idx},'allowance',this.value)" /></td><td class="num"><input class="cell-input" type="text" inputmode="decimal" value="${c.food}" onchange="updateDraftField(${idx},'food',this.value)" /></td><td class="num"><input class="cell-input" type="text" inputmode="decimal" value="${c.epf}" onchange="updateDraftField(${idx},'epf',this.value)" /></td><td class="num"><input class="cell-input" type="text" inputmode="decimal" value="${c.esi}" onchange="updateDraftField(${idx},'esi',this.value)" /></td><td class="num net-val">${fmt(c.net)}</td><td><input class="cell-input wide" type="text" value="${s.remarks || ""}" onchange="updateDraftField(${idx},'remarks',this.value)" /></td></tr>`;
         }).join("")
       : `<tr><td colspan="15" class="center" style="color:var(--muted);">No staff in salary list. Add staff in the Staff tab first.</td></tr>`;
 
@@ -969,10 +908,7 @@
   function updateDraftField(idx, field, val) {
     const row = state.draftSalary.rows[idx]; if (!row) return;
     row[field] = field === "remarks" ? val : numVal(val);
-    if (field === "basicPay") {
-      const st = state.staff.find(x => x.staffId === row.staffId);
-      if (st) st.basicPay = row.basicPay;
-    }
+    if (field === "basicPay") { const st = state.staff.find(x => x.staffId === row.staffId); if (st) st.basicPay = row.basicPay; }
     markUnsaved(); saveState(); renderSalaryTab();
   }
 
@@ -987,106 +923,183 @@
     const month = document.getElementById("salMonthSelect").value;
     const days = numVal(document.getElementById("salDaysInput").value) || 30;
     const sortedRows = sortBySectionOrder(state.draftSalary.rows || []);
-
     if (!state.savedReports[state.activeYear]) state.savedReports[state.activeYear] = {};
-    state.savedReports[state.activeYear][month] = {
-      month, year: state.activeYear, daysInMonth: days, savedAt: new Date().toLocaleString(),
-      rows: JSON.parse(JSON.stringify(sortedRows))
-    };
+    state.savedReports[state.activeYear][month] = { month, year: state.activeYear, daysInMonth: days, savedAt: new Date().toLocaleString(), rows: JSON.parse(JSON.stringify(sortedRows)) };
 
     const nextIdx = (MONTH_ORDER.indexOf(month) + 1) % MONTH_ORDER.length;
     const nextMonth = MONTH_ORDER[nextIdx];
     const nextDays = MONTH_DAYS[nextMonth] || 30;
     state.draftSalary = {
       month: nextMonth, daysInMonth: nextDays,
-      rows: sortedRows.map(r => ({
-        staffId: r.staffId, name: r.name, section: r.section, gender: r.gender,
-        basicPay: numVal(r.basicPay), address: r.address || "",
-        clPlusDays: 0, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: ""
-      }))
+      rows: sortedRows.map(r => ({ staffId: r.staffId, name: r.name, section: r.section, gender: r.gender, basicPay: numVal(r.basicPay), address: r.address || "", clPlusDays: 0, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "" }))
     };
-
     hasUnsavedSalary = false;
-    const b = document.getElementById("saveStateBadge");
-    b.textContent = "Saved"; b.className = "badge saved";
+    const b = document.getElementById("saveStateBadge"); b.textContent = "Saved"; b.className = "badge saved";
     saveState(); renderAll();
-    alert(`Saved ${month} ${state.activeYear}. Next month (${nextMonth}) is reset with Basic Pay only.`);
+    alert(`Saved ${month} ${state.activeYear}. Next: ${nextMonth} (Basic Pay retained).`);
   }
 
-  // Caution Deposit Tab Logic
-  function renderCautionTab() {
-    const yearReports = state.savedReports[state.activeYear] || {};
-    const keys = Object.keys(yearReports);
-    const savedSel = document.getElementById("cdSavedMonthSelect");
-    savedSel.innerHTML = keys.length ? keys.map(k => `<option value="${k}">${k} ${state.activeYear}</option>`).join("") : `<option value="">No saved months</option>`;
+  // Caution Deposit (Vacation retention -> March income receipts, 1 staff per receipt, <= ₹10,000)
+  function getCautionStore() {
+    if (!state.cautionDeposits[state.activeYear]) {
+      state.cautionDeposits[state.activeYear] = { staffRetention: {}, receipts: [], updatedAt: "" };
+    }
+    return state.cautionDeposits[state.activeYear];
+  }
+
+  function loadRetentionBaseFromMonth(monthKey) {
+    if (!monthKey) return;
+    const rec = (state.savedReports[state.activeYear] || {})[monthKey];
+    if (!rec) { alert(`No saved report for ${monthKey} ${state.activeYear}.`); return; }
+    const store = getCautionStore();
+    (rec.rows || []).forEach(r => { store.staffRetention[r.staffId] = calcRow(r, rec.daysInMonth).net; });
+    rebuildCautionReceipts();
+  }
+
+  function updateStaffRetention(staffId, val) {
+    const store = getCautionStore();
+    store.staffRetention[staffId] = Math.max(0, Math.round(numVal(val)));
     rebuildCautionReceipts();
   }
 
   function rebuildCautionReceipts() {
-    const src = document.getElementById("cdSourceSelect").value;
-    document.getElementById("cdSavedMonthSelect").style.display = src === "saved" ? "inline-block" : "none";
-    document.getElementById("cdCustomAmount").style.display = src === "custom" ? "inline-block" : "none";
-
-    let totalAmt = 0;
-    if (src === "draft") {
-      const days = numVal(state.draftSalary.daysInMonth) || 30;
-      totalAmt = (state.draftSalary.rows || []).reduce((sum, r) => sum + calcRow(r, days).net, 0);
-    } else if (src === "saved") {
-      const mKey = document.getElementById("cdSavedMonthSelect").value;
-      const rec = (state.savedReports[state.activeYear] || {})[mKey];
-      if (rec) totalAmt = (rec.rows || []).reduce((sum, r) => sum + calcRow(r, rec.daysInMonth).net, 0);
-    } else {
-      totalAmt = Math.round(numVal(document.getElementById("cdCustomAmount").value));
-    }
-
+    const store = getCautionStore();
     const prefix = document.getElementById("cdPrefix").value || "CD-";
     const startNo = Math.max(1, parseInt(document.getElementById("cdStartNo").value, 10) || 1);
-    const chunks = splitAmountBalanced(totalAmt, MAX_RECEIPT_AMOUNT);
+    const prevMap = new Map((store.receipts || []).map(r => [`${r.staffId}#${r.partIndex}`, r]));
 
-    currentReceipts = chunks.map((amt, idx) => ({
-      receiptNo: `${prefix}${startNo + idx}`,
-      year: state.activeYear,
-      amount: amt,
-      note: "Caution Deposit (Annual)"
-    }));
+    const sortedStaff = sortBySectionOrder(state.staff);
+    const receipts = [];
+    let seq = startNo;
 
-    document.getElementById("cdSummary").innerHTML =
-      `Year: ${state.activeYear} | Total Amount: ₹${fmt(totalAmt)} | Receipts Created: ${currentReceipts.length} (Max ₹10,000 each)`;
+    sortedStaff.forEach(st => {
+      const retAmt = Math.max(0, Math.round(numVal(store.staffRetention[st.staffId])));
+      const parts = splitStaffRetention(retAmt);
+      parts.forEach((amt, idx) => {
+        const key = `${st.staffId}#${idx}`;
+        const prev = prevMap.get(key);
+        receipts.push({
+          receiptNo: prev ? prev.receiptNo : `${prefix}${seq}`,
+          staffId: st.staffId,
+          name: st.name,
+          section: st.section,
+          partIndex: idx,
+          amount: prev && prev.customSplit ? prev.amount : amt,
+          customSplit: prev ? !!prev.customSplit : false,
+          date: prev ? prev.date : "",
+          status: prev ? prev.status : "Pending"
+        });
+        seq++;
+      });
+    });
 
-    document.getElementById("cdReceiptsContainer").innerHTML = currentReceipts.length
-      ? currentReceipts.map((r, i) => `
-          <div class="receipt-card">
-            <div class="receipt-head">
-              <span>${state.schoolName} — CAUTION DEPOSIT RECEIPT</span>
-              <span>Receipt No: <input type="text" value="${r.receiptNo}" style="width:130px;font-weight:700;" onchange="currentReceipts[${i}].receiptNo=this.value" /></span>
-            </div>
-            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:0.92rem;">
-              <span><strong>Academic Year:</strong> ${r.year}</span>
-              <span><strong>Purpose:</strong> ${r.note}</span>
-              <span><strong>Amount:</strong> <span class="net-val">₹${fmt(r.amount)}</span></span>
-            </div>
-          </div>`).join("")
-      : `<div style="color:var(--muted);padding:12px;">Enter or load a salary total above to generate ≤ ₹10,000 receipts.</div>`;
+    store.receipts = receipts;
+    renderCautionTab();
   }
 
-  function saveCautionDeposit() {
-    if (!currentReceipts.length) { alert("No receipts to save."); return; }
-    state.cautionDeposits[state.activeYear] = {
-      year: state.activeYear,
-      savedAt: new Date().toLocaleString(),
-      receipts: JSON.parse(JSON.stringify(currentReceipts))
-    };
-    saveState();
-    alert(`Saved ${currentReceipts.length} Caution Deposit receipts for ${state.activeYear}.`);
+  function updateReceiptAmount(index, val) {
+    const store = getCautionStore();
+    const r = store.receipts[index]; if (!r) return;
+    r.amount = Math.max(0, Math.round(numVal(val)));
+    r.customSplit = true;
+    renderCautionReceipts();
+  }
+
+  function renderCautionTab() {
+    const store = getCautionStore();
+    const sortedStaff = sortBySectionOrder(state.staff);
+
+    document.getElementById("cdStaffBody").innerHTML = sortedStaff.length
+      ? sortedStaff.map((st, i) => {
+          const retAmt = Math.max(0, Math.round(numVal(store.staffRetention[st.staffId])));
+          const parts = splitStaffRetention(retAmt);
+          return `
+            <tr>
+              <td class="center">${i + 1}</td>
+              <td class="center"><strong>${st.staffId}</strong></td>
+              <td>${st.name}</td>
+              <td class="center">${st.section}</td>
+              <td class="num"><input class="cell-input basic" type="text" inputmode="decimal" value="${retAmt}" onchange="updateStaffRetention('${st.staffId}', this.value)" /></td>
+              <td class="center">${parts.length ? parts.map(p => `₹${fmt0(p)}`).join(" + ") : "-"}</td>
+              <td class="center"><button class="btn btn-outline" style="padding:4px 8px;font-size:0.76rem;" onclick="updateStaffRetention('${st.staffId}', ${st.basicPay})">Use Basic</button></td>
+            </tr>`;
+        }).join("")
+      : `<tr><td colspan="7" class="center" style="color:var(--muted);">No staff available.</td></tr>`;
+
+    renderCautionReceipts();
+  }
+
+  function renderCautionReceipts() {
+    const store = getCautionStore();
+    const filter = document.getElementById("cdFilterStatus").value;
+    const receipts = store.receipts || [];
+    const filtered = receipts.filter(r => filter === "all" ? true : r.status.toLowerCase() === filter);
+    const totalAmt = receipts.reduce((sum, r) => sum + numVal(r.amount), 0);
+    const settledAmt = receipts.filter(r => r.status === "Settled").reduce((sum, r) => sum + numVal(r.amount), 0);
+
+    document.getElementById("cdSummary").innerHTML =
+      `Total Income Receipts: ${receipts.length} | Total Amount: ₹${fmt(totalAmt)} | Settled: ₹${fmt(settledAmt)} | Pending: ₹${fmt(totalAmt - settledAmt)}`;
+
+    document.getElementById("cdReceiptsContainer").innerHTML = filtered.length
+      ? filtered.map((r) => {
+          const idx = receipts.indexOf(r);
+          const overCap = numVal(r.amount) > MAX_RECEIPT_AMOUNT;
+          return `
+            <div class="receipt-card">
+              <div class="receipt-head">
+                <span>${state.schoolName} — CAUTION DEPOSIT MARCH (INCOME RECEIPT)</span>
+                <span>Receipt No: <input type="text" value="${r.receiptNo}" style="width:110px;font-weight:700;" onchange="getCautionStore().receipts[${idx}].receiptNo=this.value" /></span>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:0.88rem;">
+                <span><strong>Staff:</strong> ${r.name} (${r.staffId})</span>
+                <span><strong>Section:</strong> ${r.section}</span>
+                <span><strong>Amount (₹):</strong> <input type="text" inputmode="decimal" value="${r.amount}" style="width:95px;text-align:right;font-weight:700;" onchange="updateReceiptAmount(${idx}, this.value)" /> ${overCap ? '<span class="warn-text">&gt; ₹10,000!</span>' : ''}</span>
+                <span><strong>Date:</strong> <input type="date" value="${r.date || ""}" onchange="getCautionStore().receipts[${idx}].date=this.value" /></span>
+                <span><strong>Status:</strong>
+                  <select onchange="getCautionStore().receipts[${idx}].status=this.value;renderCautionReceipts();">
+                    <option value="Pending" ${r.status === "Pending" ? "selected" : ""}>Pending</option>
+                    <option value="Settled" ${r.status === "Settled" ? "selected" : ""}>Settled</option>
+                  </select>
+                </span>
+              </div>
+            </div>`;
+        }).join("")
+      : `<div style="color:var(--muted);padding:10px;">Set staff retention amounts above to generate receipts.</div>`;
+  }
+
+  function saveCautionDeposit(syncToMarchReport) {
+    const store = getCautionStore();
+    const over = (store.receipts || []).some(r => numVal(r.amount) > MAX_RECEIPT_AMOUNT);
+    if (over) { alert("One or more receipts exceed ₹10,000. Please split them first."); return; }
+    store.updatedAt = new Date().toLocaleString();
+
+    if (syncToMarchReport) {
+      const byStaff = {};
+      (store.receipts || []).forEach(r => {
+        byStaff[r.staffId] = (byStaff[r.staffId] || 0) + numVal(r.amount);
+      });
+      const rows = sortBySectionOrder(state.staff).map(st => ({
+        staffId: st.staffId, name: st.name, section: st.section, gender: st.gender,
+        basicPay: byStaff[st.staffId] || 0, address: st.address || "",
+        clPlusDays: 0, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0,
+        remarks: "Caution Deposit Income"
+      }));
+      if (!state.savedReports[state.activeYear]) state.savedReports[state.activeYear] = {};
+      state.savedReports[state.activeYear]["CAUTION DEPOSIT MARCH"] = {
+        month: "CAUTION DEPOSIT MARCH", year: state.activeYear, daysInMonth: 31,
+        savedAt: store.updatedAt, rows
+      };
+    }
+    saveState(); renderAll();
+    alert("Caution Deposit receipts saved" + (syncToMarchReport ? " and synced to CAUTION DEPOSIT MARCH report." : "."));
   }
 
   function exportCautionCSV() {
-    if (!currentReceipts.length) return;
-    const header = "RECEIPT_NO,YEAR,PURPOSE,AMOUNT";
-    const lines = currentReceipts.map(r => `"${r.receiptNo}","${r.year}","${r.note}",${r.amount}`);
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([[header, ...lines].join("\n")], { type: "text/csv" }));
-    a.download = `Caution_Deposit_${state.activeYear}.csv`; a.click();
+    const store = getCautionStore();
+    const header = "RECEIPT_NO,STAFF_ID,NAME,SECTION,AMOUNT,DATE,STATUS";
+    const lines = (store.receipts || []).map(r => `"${r.receiptNo}","${r.staffId}","${r.name}","${r.section}",${r.amount},"${r.date || ""}","${r.status}"`);
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([[header, ...lines].join("\n")], { type: "text/csv" }));
+    a.download = `Caution_Deposit_March_${state.activeYear}.csv`; a.click();
   }
 
   function exportSalaryCSV() {
@@ -1139,9 +1152,7 @@
     const mode = document.getElementById("reportModeSelect").value;
     const container = document.getElementById("reportViewerContent");
     if (!key || !yearReports[key]) { container.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">No saved salary report for ${state.activeYear}.</div>`; return; }
-    const rec = yearReports[key];
-    const rows = sortBySectionOrder(rec.rows || []);
-    const days = numVal(rec.daysInMonth) || 30;
+    const rec = yearReports[key]; const rows = sortBySectionOrder(rec.rows || []); const days = numVal(rec.daysInMonth) || 30;
     const titleStr = `SALARY STATEMENT ${rec.month} ${state.activeYear}`;
 
     if (mode === "full") {
@@ -1155,9 +1166,8 @@
     } else {
       const amountBuckets = [];
       rows.forEach(s => {
-        const net = calcRow(s, days).net;
-        if (net <= 0) return;
-        splitAmountBalanced(net, MAX_RECEIPT_AMOUNT).forEach((amt, idx) => {
+        const net = calcRow(s, days).net; if (net <= 0) return;
+        splitStaffRetention(net).forEach((amt, idx) => {
           if (!amountBuckets[idx]) amountBuckets[idx] = [];
           amountBuckets[idx].push({ staffId: s.staffId, name: s.name, section: s.section, amount: amt });
         });
