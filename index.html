@@ -16,6 +16,7 @@
       --text: #0f172a;
       --muted: #475569;
       --radius: 8px;
+      --header-bg-image: url("school-bg.jpg");
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Arial, sans-serif; }
     body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
@@ -51,14 +52,26 @@
     }
 
     header {
-      background: linear-gradient(90deg, #0f172a 0%, #1d4ed8 100%);
-      color: #fff; padding: 12px 20px; display: flex; flex-wrap: wrap;
-      align-items: center; justify-content: space-between; gap: 12px;
-      position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      background:
+        linear-gradient(rgba(15, 23, 42, 0.72), rgba(15, 23, 42, 0.78)),
+        var(--header-bg-image),
+        linear-gradient(90deg, #0f172a 0%, #1d4ed8 100%);
+      background-size: cover, cover, cover;
+      background-position: center, center, center;
+      color: #fff;
+      padding: 16px 20px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+      position: sticky; top: 0; z-index: 100;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.28);
     }
-    .brand h1 { font-size: 1.15rem; letter-spacing: 0.4px; }
-    .brand p { font-size: 0.78rem; color: #dbeafe; }
-    .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .header-spacer { min-width: 0; }
+    .brand { text-align: center; }
+    .brand h1 { font-size: 1.75rem; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; line-height: 1.15; }
+    .brand p { font-size: 0.82rem; color: #dbeafe; margin-top: 2px; }
+    .header-right { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
     .year-picker {
       display: flex; align-items: center; gap: 8px;
       background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.35);
@@ -73,6 +86,13 @@
     .logout-btn {
       background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.35);
       padding: 5px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+
+    @media (max-width: 900px) {
+      header { grid-template-columns: 1fr; text-align: center; }
+      .header-spacer { display: none; }
+      .header-right { justify-content: center; }
+      .brand h1 { font-size: 1.35rem; }
     }
 
     nav.tabs { background: #1e293b; display: flex; overflow-x: auto; padding: 0 12px; border-bottom: 1px solid #334155; }
@@ -183,6 +203,7 @@
 
 <div id="appShell" style="display:none; flex-direction:column; min-height:100vh;">
   <header>
+    <div class="header-spacer"></div>
     <div class="brand">
       <h1 id="headerSchoolName">KYHSS ATHAVANAD</h1>
       <p id="headerSubtitle">School Staff Salary Register</p>
@@ -331,7 +352,7 @@
           </div>
         </div>
         <p style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">
-          Status <strong>On Leave</strong> sets Net Salary to ₹0 for that month without removing the staff member. <strong>Relieved</strong> staff are excluded from new months while remaining in past saved reports.
+          Unsaved months keep only <strong>Basic Pay</strong> and reset CL+, CL-, Allowance, Food, EPF, ESI & Remarks to 0. Change staff status (Active / On Leave / Relieved) in the <strong>Staff</strong> tab.
         </p>
         <div class="table-wrap">
           <table>
@@ -524,8 +545,8 @@
   const FB_DOC_ID = "main_state";
   const FB_MONTHS_SUBCOL = "saved_months";
 
-  const STORAGE_KEY = "kyhss_salary_v14_status_docs";
-  const LEGACY_KEYS = ["kyhss_salary_v13_ledger_5sets", "kyhss_salary_v12_cd_march", "kyhss_salary_v11_cd", "kyhss_salary_v10_order", "kyhss_salary_v9_fb"];
+  const STORAGE_KEY = "kyhss_salary_v15_clean_draft";
+  const LEGACY_KEYS = ["kyhss_salary_v14_status_docs", "kyhss_salary_v13_ledger_5sets", "kyhss_salary_v12_cd_march", "kyhss_salary_v11_cd"];
   const MONTH_ORDER = [
     "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER",
     "OCTOBER", "NOVEMBER", "DECEMBER", "JANUARY", "FEBRUARY",
@@ -727,7 +748,6 @@
 
   function setCloudBadge(text, cls) { const el = document.getElementById("cloudBadge"); el.textContent = text; el.className = "badge " + cls; }
 
-  // Sync main state doc + listen to month-wise saved_months subcollection
   function startFirestoreSync() {
     if (unsubMain) unsubMain();
     if (unsubMonths) unsubMonths();
@@ -886,11 +906,45 @@
   document.querySelectorAll("nav.tabs button").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
 
   function changeActiveYear(yr) { state.activeYear = yr; saveState(); renderAll(); }
+
+  // Switching to an unsaved month always starts fresh with Basic Pay only (0 for CL+, CL-, Allow, Food, EPF, ESI, Remarks)
   function onMonthChange(monthName) {
     state.draftSalary.month = monthName;
-    if (MONTH_DAYS[monthName]) { state.draftSalary.daysInMonth = MONTH_DAYS[monthName]; document.getElementById("salDaysInput").value = MONTH_DAYS[monthName]; }
-    markUnsaved(); saveState(); renderSalaryTab();
+    state.draftSalary.daysInMonth = MONTH_DAYS[monthName] || 30;
+    document.getElementById("salDaysInput").value = state.draftSalary.daysInMonth;
+
+    const saved = (state.savedReports[state.activeYear] || {})[monthName];
+    if (saved) {
+      state.draftSalary.rows = sortBySectionOrder((saved.rows || []).map(r => ({ ...r, status: normalizeStaffStatus(r.status) })));
+    } else {
+      const staffMap = new Map(state.staff.map(s => [s.staffId, s]));
+      state.draftSalary.rows = sortBySectionOrder(
+        state.staff
+          .filter(s => normalizeStaffStatus(s.status) !== "Relieved")
+          .map(s => ({
+            staffId: s.staffId,
+            name: s.name,
+            section: s.section,
+            gender: s.gender,
+            status: normalizeStaffStatus(s.status),
+            basicPay: numVal((staffMap.get(s.staffId) || s).basicPay),
+            address: s.address || "",
+            clPlusDays: 0,
+            clMinusDays: 0,
+            allowance: 0,
+            food: 0,
+            epf: 0,
+            esi: 0,
+            remarks: ""
+          }))
+      );
+    }
+
+    markUnsaved();
+    saveState();
+    renderSalaryTab();
   }
+
   function markUnsaved() { hasUnsavedSalary = true; const b = document.getElementById("saveStateBadge"); b.textContent = "Unsaved"; b.className = "badge unsaved"; }
 
   function renderYearDropdown() {
@@ -1040,22 +1094,22 @@
     const keys = Object.keys(yearReports);
     document.getElementById("loadSavedMonthSelect").innerHTML = `<option value="">Load Previous Month to Edit (${state.activeYear})...</option>` + keys.map(k => `<option value="${k}">${k} ${state.activeYear}</option>`).join("");
 
-    // Include Active & On Leave staff; skip Relieved
+    const staffMap = new Map(state.staff.map(s => [s.staffId, s]));
     const existingIds = new Set((draft.rows || []).map(r => r.staffId));
     state.staff.forEach(st => {
       if (normalizeStaffStatus(st.status) === "Relieved") return;
       if (!existingIds.has(st.staffId)) draft.rows.push({ ...st, status: normalizeStaffStatus(st.status), clPlusDays: 0, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "" });
     });
 
-    const rows = sortBySectionOrder((draft.rows || []).filter(r => normalizeStaffStatus(r.status) !== "Relieved"));
+    const rows = sortBySectionOrder((draft.rows || []).filter(r => normalizeStaffStatus((staffMap.get(r.staffId) || r).status) !== "Relieved"));
     draft.rows = rows;
     const days = numVal(draft.daysInMonth) || 30;
     let tBasic = 0, tClp = 0, tClm = 0, tAllow = 0, tFood = 0, tEpf = 0, tEsi = 0, tNet = 0;
 
     document.getElementById("salaryTableBody").innerHTML = rows.length
       ? rows.map((s, idx) => {
-          const st = normalizeStaffStatus(s.status);
-          const c = calcRow(s, days);
+          const st = normalizeStaffStatus((staffMap.get(s.staffId) || s).status);
+          const c = calcRow({ ...s, status: st }, days);
           if (st !== "On Leave") tBasic += c.basic;
           tClp += c.clPlusAmt; tClm += c.clMinusAmt; tAllow += c.allowance; tFood += c.food; tEpf += c.epf; tEsi += c.esi; tNet += c.net;
           return `<tr class="${st === "On Leave" ? "row-leave" : ""}">
@@ -1063,13 +1117,7 @@
             <td class="center"><strong>${s.staffId}</strong></td>
             <td style="white-space:nowrap;">${s.name}</td>
             <td class="center">${s.section}</td>
-            <td class="center">
-              <select style="padding:3px 5px;font-size:0.78rem;" onchange="updateDraftField(${idx},'status',this.value)">
-                <option value="Active" ${st === "Active" ? "selected" : ""}>Active</option>
-                <option value="On Leave" ${st === "On Leave" ? "selected" : ""}>On Leave</option>
-                <option value="Relieved" ${st === "Relieved" ? "selected" : ""}>Relieved</option>
-              </select>
-            </td>
+            <td class="center">${statusBadgeHTML(st)}</td>
             <td class="num"><input class="cell-input basic" type="text" inputmode="decimal" value="${c.basic}" onchange="updateDraftField(${idx},'basicPay',this.value)" /></td>
             <td class="center"><input class="cell-input" style="width:54px;" type="text" inputmode="decimal" value="${s.clPlusDays || 0}" onchange="updateDraftField(${idx},'clPlusDays',this.value)" ${st === "On Leave" ? "disabled" : ""} /></td>
             <td class="num">${fmt0(c.clPlusAmt)}</td>
@@ -1090,11 +1138,7 @@
 
   function updateDraftField(idx, field, val) {
     const row = state.draftSalary.rows[idx]; if (!row) return;
-    if (field === "status") {
-      row.status = normalizeStaffStatus(val);
-      const st = state.staff.find(x => x.staffId === row.staffId);
-      if (st) st.status = row.status;
-    } else if (field === "remarks") {
+    if (field === "remarks") {
       row.remarks = val;
     } else {
       row[field] = numVal(val);
@@ -1119,7 +1163,6 @@
     if (!state.savedReports[state.activeYear]) state.savedReports[state.activeYear] = {};
     state.savedReports[state.activeYear][month] = record;
 
-    // Save month as its own Firestore document
     saveMonthDocToFirestore(state.activeYear, month, record);
 
     const nextIdx = (MONTH_ORDER.indexOf(month) + 1) % MONTH_ORDER.length;
@@ -1139,7 +1182,7 @@
     hasUnsavedSalary = false;
     const b = document.getElementById("saveStateBadge"); b.textContent = "Saved"; b.className = "badge saved";
     saveState(); renderAll();
-    alert(`Saved ${month} ${state.activeYear} as its own Firestore document. Next: ${nextMonth}.`);
+    alert(`Saved ${month} ${state.activeYear} as its own Firestore document. Next: ${nextMonth} (Basic Pay retained, others 0).`);
   }
 
   // Caution Deposit — 5 Sets
