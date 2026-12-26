@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -120,7 +120,7 @@
     .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
     .toolbar-left, .toolbar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
-    input[type="text"], input[type="number"], input[type="email"], input[type="password"], input[type="date"], select {
+    input[type="text"], input[type="number"], input[type="email"], input[type="password"], select {
       padding: 7px 10px; border: 1px solid var(--border); border-radius: 5px; font-size: 0.86rem; background: #fff; color: var(--text);
     }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 12px; }
@@ -137,19 +137,20 @@
 
     .cell-input { width: 76px; padding: 4px 5px; border: 1px solid #cbd5e1; border-radius: 4px; text-align: right; font-size: 0.82rem; }
     .cell-input.wide { width: 120px; text-align: left; }
-    .cell-input.basic { width: 88px; font-weight: 600; }
+    .cell-input.basic { width: 92px; font-weight: 600; }
+    .cell-input.rcpt { width: 110px; text-align: left; font-weight: 600; }
     .net-val { font-weight: 800; color: #166534; }
-    .warn-text { color: #b91c1c; font-weight: 700; }
+    .warn-cell { background: #fef2f2 !important; color: #b91c1c; font-weight: 700; }
 
-    .receipt-card { border: 1.5px solid #0f172a; border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; background: #fff; }
-    .receipt-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #cbd5e1; padding-bottom: 8px; margin-bottom: 10px; font-weight: 700; flex-wrap: wrap; gap: 8px; }
+    .set-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .set-tabs button { padding: 8px 14px; border-radius: 6px; border: 1px solid var(--border); background: #fff; font-weight: 700; cursor: pointer; }
+    .set-tabs button.active { background: var(--secondary); color: #fff; border-color: var(--secondary); }
 
     @media print {
-      #loginScreen, header, nav.tabs, .subtabs, .no-print { display: none !important; }
+      #loginScreen, header, nav.tabs, .subtabs, .set-tabs, .no-print { display: none !important; }
       body { background: #fff !important; }
       main { padding: 0 !important; max-width: 100% !important; }
       .card { border: none !important; box-shadow: none !important; padding: 0 !important; }
-      .receipt-card { page-break-inside: avoid; break-inside: avoid; }
     }
   </style>
 </head>
@@ -196,6 +197,7 @@
     <button data-tab="staff">Staff</button>
     <button data-tab="salary">Salary</button>
     <button data-tab="caution">Caution Deposit</button>
+    <button data-tab="ledger">Ledger Report</button>
     <button data-tab="report">Report</button>
     <button data-tab="settings">Settings</button>
   </nav>
@@ -314,10 +316,6 @@
             <button class="btn btn-outline" onclick="exportSalaryCSV()">Export CSV</button>
           </div>
         </div>
-        <p style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">
-          Order: HM → Vice Principal → HSS → HS → IT/PET/CE → UP/UPS → LP → KG → Office → Accountant → AI Tec → PRO.
-          Months include both <strong>MARCH</strong> and <strong>CAUTION DEPOSIT MARCH</strong>.
-        </p>
         <div class="table-wrap">
           <table>
             <thead>
@@ -336,56 +334,79 @@
       </div>
     </section>
 
-    <!-- CAUTION DEPOSIT (VACATION RETENTION -> MARCH INCOME RECEIPTS, 1 STAFF/RECEIPT, MAX ₹10,000) -->
+    <!-- CAUTION DEPOSIT (5 SETS: ALL STAFF SALARY + AMOUNT + RECEIPT NO) -->
     <section id="tab-caution" class="tab-panel">
       <div class="card">
-        <div class="card-title">Caution Deposit — Vacation Salary Income Receipts (Max ₹10,000 / Receipt, 1 Staff / Receipt)</div>
-        <div class="toolbar no-print">
-          <div class="toolbar-left">
-            <label style="font-weight:700;font-size:0.85rem;">Load Retention Base From:</label>
-            <select id="cdSourceMonth" onchange="loadRetentionBaseFromMonth(this.value)">
-              <option value="">Manual / Keep Current</option>
-              <option value="APRIL">APRIL (Saved)</option>
-              <option value="MAY">MAY (Saved)</option>
-              <option value="MARCH">MARCH (Saved)</option>
-            </select>
-            <label style="font-weight:700;font-size:0.85rem;">Prefix:</label>
-            <input type="text" id="cdPrefix" value="CD-" style="width:85px;" oninput="rebuildCautionReceipts()" />
-            <label style="font-weight:700;font-size:0.85rem;">Start No:</label>
-            <input type="text" inputmode="numeric" id="cdStartNo" value="101" style="width:70px;text-align:center;" oninput="rebuildCautionReceipts()" />
-            <label style="font-weight:700;font-size:0.85rem;">Filter:</label>
-            <select id="cdFilterStatus" onchange="renderCautionReceipts()">
-              <option value="all">All Receipts</option>
-              <option value="pending">Pending Only</option>
-              <option value="settled">Settled Only</option>
-            </select>
-          </div>
-          <div class="toolbar-right">
-            <button class="btn btn-secondary" onclick="saveCautionDeposit(true)">Save & Sync to March</button>
-            <button class="btn btn-outline" onclick="exportCautionCSV()">Export CSV</button>
-            <button class="btn btn-primary" onclick="window.print()">Print Receipts</button>
+        <div class="card-title">
+          <span>Caution Deposit — 5 Sets (All Staff Salary, Amount & Receipt No)</span>
+          <div class="toolbar-right no-print">
+            <button class="btn btn-outline" onclick="fillCautionSalaryFromActive()">Load Salary Base</button>
+            <button class="btn btn-secondary" onclick="saveCautionSets()">Save 5 Sets</button>
+            <button class="btn btn-outline" onclick="exportCautionSetsCSV()">Export CSV</button>
+            <button class="btn btn-primary" onclick="window.print()">Print Set</button>
           </div>
         </div>
 
-        <p style="font-size:0.82rem;color:var(--muted);margin-bottom:12px;">
-          12 months work cheythaal 11 months salary kodukkum; 1 vacation month (April/May) retention aayi <strong>CAUTION DEPOSIT MARCH</strong>-il income receipt aayi varum.
-          Oru receipt-il <strong>oru staff maathram</strong>, max <strong>₹10,000</strong>. (e.g., ₹11,000 → ₹6,000 + ₹5,000). Date-wise batch settle cheyyaam.
-        </p>
+        <div class="set-tabs no-print" id="cdSetTabs">
+          <button class="active" data-set="0" onclick="switchCautionSet(0)">Set 1</button>
+          <button data-set="1" onclick="switchCautionSet(1)">Set 2</button>
+          <button data-set="2" onclick="switchCautionSet(2)">Set 3</button>
+          <button data-set="3" onclick="switchCautionSet(3)">Set 4</button>
+          <button data-set="4" onclick="switchCautionSet(4)">Set 5</button>
+        </div>
 
-        <div class="table-wrap" style="margin-bottom:16px;">
+        <div id="cdSetsSummary" style="font-size:0.9rem;font-weight:700;margin-bottom:12px;"></div>
+
+        <div class="table-wrap">
           <table>
             <thead>
               <tr>
                 <th class="center">SL</th><th class="center">STAFF ID</th><th>NAME</th><th class="center">SECTION</th>
-                <th class="num">RETENTION AMT (₹)</th><th class="center">SPLITS (≤ ₹10k)</th><th class="center">ACTION</th>
+                <th class="num">SALARY (₹)</th><th class="num">AMOUNT (₹)</th><th class="center">RECEIPT NO</th>
               </tr>
             </thead>
-            <tbody id="cdStaffBody"></tbody>
+            <tbody id="cdSetTableBody"></tbody>
+            <tfoot id="cdSetTableFoot"></tfoot>
           </table>
         </div>
+      </div>
+    </section>
 
-        <div id="cdSummary" style="font-size:0.9rem;margin-bottom:12px;font-weight:700;"></div>
-        <div id="cdReceiptsContainer"></div>
+    <!-- NEW: LEDGER REPORT (MONTHLY LEDGER SUMMARY FROM SAVED MONTHS) -->
+    <section id="tab-ledger" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>Monthly Ledger Report (<span id="ledgerYearLabel">2026-27</span>)</span>
+          <div class="toolbar-right no-print">
+            <select id="ledgerMonthFilter" onchange="renderLedgerReport()">
+              <option value="ALL">All Saved Months (Year Total)</option>
+            </select>
+            <button class="btn btn-outline" onclick="exportLedgerCSV()">Export CSV</button>
+            <button class="btn btn-primary" onclick="window.print()">Print</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="center">SL</th>
+                <th>MONTH</th>
+                <th class="center">STAFF</th>
+                <th class="num">BASIC (₹)</th>
+                <th class="num">CL+ (₹)</th>
+                <th class="num">CL- (₹)</th>
+                <th class="num">ALLOWANCE (₹)</th>
+                <th class="num">FOOD (₹)</th>
+                <th class="num">EPF (₹)</th>
+                <th class="num">ESI (₹)</th>
+                <th class="num">NET SALARY (₹)</th>
+              </tr>
+            </thead>
+            <tbody id="ledgerTableBody"></tbody>
+            <tfoot id="ledgerTableFoot"></tfoot>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -493,8 +514,8 @@
   const FB_COLLECTION = "kyhss_salary_app";
   const FB_DOC_ID = "main_state";
 
-  const STORAGE_KEY = "kyhss_salary_v12_cd_march";
-  const LEGACY_KEYS = ["kyhss_salary_v11_cd", "kyhss_salary_v10_order", "kyhss_salary_v9_fb", "kyhss_salary_v8"];
+  const STORAGE_KEY = "kyhss_salary_v13_ledger_5sets";
+  const LEGACY_KEYS = ["kyhss_salary_v12_cd_march", "kyhss_salary_v11_cd", "kyhss_salary_v10_order", "kyhss_salary_v9_fb"];
   const MONTH_ORDER = [
     "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER",
     "OCTOBER", "NOVEMBER", "DECEMBER", "JANUARY", "FEBRUARY",
@@ -593,7 +614,7 @@
       staff: [],
       draftSalary: { month: "NOVEMBER", daysInMonth: 30, rows: [] },
       savedReports: {},
-      cautionDeposits: {},
+      cautionSets: {}, // { [year]: [ rowsSet1, rowsSet2, rowsSet3, rowsSet4, rowsSet5 ] }
       updatedAt: 0
     };
   }
@@ -602,6 +623,7 @@
   let hasUnsavedSalary = false;
   let syncTimer = null;
   let isApplyingRemote = false;
+  let activeCautionSetIdx = 0;
 
   function normalizeYear(y) {
     return String(y || "2026-27").replace(/\s+/g, "").replace("2025-2026", "2025-26").replace("2026-2027", "2026-27").replace("2027-2028", "2027-28");
@@ -637,7 +659,7 @@
         rows: draftRows
       },
       savedReports,
-      cautionDeposits: parsed.cautionDeposits || {},
+      cautionSets: parsed.cautionSets || {},
       updatedAt: Number(parsed.updatedAt) || 0
     };
   }
@@ -722,7 +744,6 @@
     return { basic, clPlusAmt, clMinusAmt, allowance, food, epf, esi, net };
   }
 
-  // Split one staff's retention amount into <= 10,000 parts (e.g., 11000 -> [6000, 5000])
   function splitStaffRetention(amt) {
     const total = Math.max(0, Math.round(numVal(amt)));
     if (total <= 0) return [];
@@ -731,8 +752,7 @@
     let rem = total;
     while (rem > MAX_RECEIPT_AMOUNT) {
       const part = rem - MAX_RECEIPT_AMOUNT <= MAX_RECEIPT_AMOUNT ? Math.round(rem / 2) : MAX_RECEIPT_AMOUNT;
-      parts.push(part);
-      rem -= part;
+      parts.push(part); rem -= part;
     }
     if (rem > 0) parts.push(rem);
     return parts;
@@ -758,6 +778,7 @@
     sel.innerHTML = state.years.map(y => `<option value="${y}" ${y === state.activeYear ? "selected" : ""}>${y}</option>`).join("");
     document.getElementById("activeYearBadge").textContent = "Active";
     document.getElementById("reportYearLabel").textContent = state.activeYear;
+    document.getElementById("ledgerYearLabel").textContent = state.activeYear;
   }
 
   function renderHome() {
@@ -939,167 +960,159 @@
     alert(`Saved ${month} ${state.activeYear}. Next: ${nextMonth} (Basic Pay retained).`);
   }
 
-  // Caution Deposit (Vacation retention -> March income receipts, 1 staff per receipt, <= ₹10,000)
-  function getCautionStore() {
-    if (!state.cautionDeposits[state.activeYear]) {
-      state.cautionDeposits[state.activeYear] = { staffRetention: {}, receipts: [], updatedAt: "" };
+  // Caution Deposit — 5 Sets (All Staff Salary + Amount + Receipt No)
+  function ensureCautionSets() {
+    if (!Array.isArray(state.cautionSets[state.activeYear]) || state.cautionSets[state.activeYear].length !== 5) {
+      state.cautionSets[state.activeYear] = [0, 1, 2, 3, 4].map(setIdx =>
+        sortBySectionOrder(state.staff).map((st, i) => ({
+          staffId: st.staffId, name: st.name, section: st.section,
+          salary: numVal(st.basicPay), amount: 0, receiptNo: `S${setIdx + 1}-${i + 1}`
+        }))
+      );
     }
-    return state.cautionDeposits[state.activeYear];
-  }
-
-  function loadRetentionBaseFromMonth(monthKey) {
-    if (!monthKey) return;
-    const rec = (state.savedReports[state.activeYear] || {})[monthKey];
-    if (!rec) { alert(`No saved report for ${monthKey} ${state.activeYear}.`); return; }
-    const store = getCautionStore();
-    (rec.rows || []).forEach(r => { store.staffRetention[r.staffId] = calcRow(r, rec.daysInMonth).net; });
-    rebuildCautionReceipts();
-  }
-
-  function updateStaffRetention(staffId, val) {
-    const store = getCautionStore();
-    store.staffRetention[staffId] = Math.max(0, Math.round(numVal(val)));
-    rebuildCautionReceipts();
-  }
-
-  function rebuildCautionReceipts() {
-    const store = getCautionStore();
-    const prefix = document.getElementById("cdPrefix").value || "CD-";
-    const startNo = Math.max(1, parseInt(document.getElementById("cdStartNo").value, 10) || 1);
-    const prevMap = new Map((store.receipts || []).map(r => [`${r.staffId}#${r.partIndex}`, r]));
-
+    const sets = state.cautionSets[state.activeYear];
     const sortedStaff = sortBySectionOrder(state.staff);
-    const receipts = [];
-    let seq = startNo;
-
-    sortedStaff.forEach(st => {
-      const retAmt = Math.max(0, Math.round(numVal(store.staffRetention[st.staffId])));
-      const parts = splitStaffRetention(retAmt);
-      parts.forEach((amt, idx) => {
-        const key = `${st.staffId}#${idx}`;
-        const prev = prevMap.get(key);
-        receipts.push({
-          receiptNo: prev ? prev.receiptNo : `${prefix}${seq}`,
-          staffId: st.staffId,
-          name: st.name,
-          section: st.section,
-          partIndex: idx,
-          amount: prev && prev.customSplit ? prev.amount : amt,
-          customSplit: prev ? !!prev.customSplit : false,
-          date: prev ? prev.date : "",
-          status: prev ? prev.status : "Pending"
-        });
-        seq++;
+    sets.forEach((rows, setIdx) => {
+      const map = new Map((rows || []).map(r => [r.staffId, r]));
+      state.cautionSets[state.activeYear][setIdx] = sortedStaff.map((st, i) => {
+        const old = map.get(st.staffId);
+        return old
+          ? { ...old, name: st.name, section: st.section, salary: old.salary ?? numVal(st.basicPay) }
+          : { staffId: st.staffId, name: st.name, section: st.section, salary: numVal(st.basicPay), amount: 0, receiptNo: `S${setIdx + 1}-${i + 1}` };
       });
     });
+    return state.cautionSets[state.activeYear];
+  }
 
-    store.receipts = receipts;
+  function switchCautionSet(idx) {
+    activeCautionSetIdx = idx;
+    document.querySelectorAll("#cdSetTabs button").forEach((b, i) => b.classList.toggle("active", i === idx));
     renderCautionTab();
   }
 
-  function updateReceiptAmount(index, val) {
-    const store = getCautionStore();
-    const r = store.receipts[index]; if (!r) return;
-    r.amount = Math.max(0, Math.round(numVal(val)));
-    r.customSplit = true;
-    renderCautionReceipts();
+  function fillCautionSalaryFromActive() {
+    const sets = ensureCautionSets();
+    const rows = sets[activeCautionSetIdx] || [];
+    const days = numVal(state.draftSalary.daysInMonth) || 30;
+    const draftMap = new Map((state.draftSalary.rows || []).map(r => [r.staffId, calcRow(r, days).net]));
+    rows.forEach(r => { r.salary = draftMap.has(r.staffId) ? draftMap.get(r.staffId) : numVal(r.salary); });
+    saveState(); renderCautionTab();
+  }
+
+  function updateCautionRow(idx, field, val) {
+    const sets = ensureCautionSets();
+    const r = sets[activeCautionSetIdx][idx]; if (!r) return;
+    r[field] = field === "receiptNo" ? val : numVal(val);
+    saveState(); renderCautionTab();
   }
 
   function renderCautionTab() {
-    const store = getCautionStore();
-    const sortedStaff = sortBySectionOrder(state.staff);
+    const sets = ensureCautionSets();
+    const rows = sets[activeCautionSetIdx] || [];
+    const allTotals = sets.map(s => (s || []).reduce((sum, r) => sum + numVal(r.amount), 0));
+    const grandTotal = allTotals.reduce((a, b) => a + b, 0);
 
-    document.getElementById("cdStaffBody").innerHTML = sortedStaff.length
-      ? sortedStaff.map((st, i) => {
-          const retAmt = Math.max(0, Math.round(numVal(store.staffRetention[st.staffId])));
-          const parts = splitStaffRetention(retAmt);
+    document.getElementById("cdSetsSummary").innerHTML =
+      `Set 1: ₹${fmt0(allTotals[0])} | Set 2: ₹${fmt0(allTotals[1])} | Set 3: ₹${fmt0(allTotals[2])} | Set 4: ₹${fmt0(allTotals[3])} | Set 5: ₹${fmt0(allTotals[4])} | <strong>5 Sets Total: ₹${fmt0(grandTotal)}</strong>`;
+
+    let tSal = 0, tAmt = 0;
+    document.getElementById("cdSetTableBody").innerHTML = rows.length
+      ? rows.map((r, i) => {
+          const sal = numVal(r.salary); const amt = numVal(r.amount);
+          tSal += sal; tAmt += amt;
+          const over = amt > MAX_RECEIPT_AMOUNT;
           return `
             <tr>
               <td class="center">${i + 1}</td>
-              <td class="center"><strong>${st.staffId}</strong></td>
-              <td>${st.name}</td>
-              <td class="center">${st.section}</td>
-              <td class="num"><input class="cell-input basic" type="text" inputmode="decimal" value="${retAmt}" onchange="updateStaffRetention('${st.staffId}', this.value)" /></td>
-              <td class="center">${parts.length ? parts.map(p => `₹${fmt0(p)}`).join(" + ") : "-"}</td>
-              <td class="center"><button class="btn btn-outline" style="padding:4px 8px;font-size:0.76rem;" onclick="updateStaffRetention('${st.staffId}', ${st.basicPay})">Use Basic</button></td>
+              <td class="center"><strong>${r.staffId}</strong></td>
+              <td>${r.name}</td>
+              <td class="center">${r.section}</td>
+              <td class="num"><input class="cell-input basic" type="text" inputmode="decimal" value="${sal}" onchange="updateCautionRow(${i},'salary',this.value)" /></td>
+              <td class="num ${over ? 'warn-cell' : ''}"><input class="cell-input basic" type="text" inputmode="decimal" value="${amt}" onchange="updateCautionRow(${i},'amount',this.value)" /></td>
+              <td class="center"><input class="cell-input rcpt" type="text" value="${r.receiptNo || ''}" onchange="updateCautionRow(${i},'receiptNo',this.value)" /></td>
             </tr>`;
         }).join("")
-      : `<tr><td colspan="7" class="center" style="color:var(--muted);">No staff available.</td></tr>`;
+      : `<tr><td colspan="7" class="center" style="color:var(--muted);">No staff added yet.</td></tr>`;
 
-    renderCautionReceipts();
+    document.getElementById("cdSetTableFoot").innerHTML =
+      `<tr style="background:#e2e8f0;font-weight:800;"><td colspan="4" class="center">SET ${activeCautionSetIdx + 1} TOTAL</td><td class="num">${fmt0(tSal)}</td><td class="num net-val">${fmt0(tAmt)}</td><td></td></tr>`;
   }
 
-  function renderCautionReceipts() {
-    const store = getCautionStore();
-    const filter = document.getElementById("cdFilterStatus").value;
-    const receipts = store.receipts || [];
-    const filtered = receipts.filter(r => filter === "all" ? true : r.status.toLowerCase() === filter);
-    const totalAmt = receipts.reduce((sum, r) => sum + numVal(r.amount), 0);
-    const settledAmt = receipts.filter(r => r.status === "Settled").reduce((sum, r) => sum + numVal(r.amount), 0);
+  function saveCautionSets() { saveState(); alert("Saved all 5 Caution Deposit sets."); }
 
-    document.getElementById("cdSummary").innerHTML =
-      `Total Income Receipts: ${receipts.length} | Total Amount: ₹${fmt(totalAmt)} | Settled: ₹${fmt(settledAmt)} | Pending: ₹${fmt(totalAmt - settledAmt)}`;
-
-    document.getElementById("cdReceiptsContainer").innerHTML = filtered.length
-      ? filtered.map((r) => {
-          const idx = receipts.indexOf(r);
-          const overCap = numVal(r.amount) > MAX_RECEIPT_AMOUNT;
-          return `
-            <div class="receipt-card">
-              <div class="receipt-head">
-                <span>${state.schoolName} — CAUTION DEPOSIT MARCH (INCOME RECEIPT)</span>
-                <span>Receipt No: <input type="text" value="${r.receiptNo}" style="width:110px;font-weight:700;" onchange="getCautionStore().receipts[${idx}].receiptNo=this.value" /></span>
-              </div>
-              <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:0.88rem;">
-                <span><strong>Staff:</strong> ${r.name} (${r.staffId})</span>
-                <span><strong>Section:</strong> ${r.section}</span>
-                <span><strong>Amount (₹):</strong> <input type="text" inputmode="decimal" value="${r.amount}" style="width:95px;text-align:right;font-weight:700;" onchange="updateReceiptAmount(${idx}, this.value)" /> ${overCap ? '<span class="warn-text">&gt; ₹10,000!</span>' : ''}</span>
-                <span><strong>Date:</strong> <input type="date" value="${r.date || ""}" onchange="getCautionStore().receipts[${idx}].date=this.value" /></span>
-                <span><strong>Status:</strong>
-                  <select onchange="getCautionStore().receipts[${idx}].status=this.value;renderCautionReceipts();">
-                    <option value="Pending" ${r.status === "Pending" ? "selected" : ""}>Pending</option>
-                    <option value="Settled" ${r.status === "Settled" ? "selected" : ""}>Settled</option>
-                  </select>
-                </span>
-              </div>
-            </div>`;
-        }).join("")
-      : `<div style="color:var(--muted);padding:10px;">Set staff retention amounts above to generate receipts.</div>`;
-  }
-
-  function saveCautionDeposit(syncToMarchReport) {
-    const store = getCautionStore();
-    const over = (store.receipts || []).some(r => numVal(r.amount) > MAX_RECEIPT_AMOUNT);
-    if (over) { alert("One or more receipts exceed ₹10,000. Please split them first."); return; }
-    store.updatedAt = new Date().toLocaleString();
-
-    if (syncToMarchReport) {
-      const byStaff = {};
-      (store.receipts || []).forEach(r => {
-        byStaff[r.staffId] = (byStaff[r.staffId] || 0) + numVal(r.amount);
+  function exportCautionSetsCSV() {
+    const sets = ensureCautionSets();
+    const header = "SET,SL,STAFF_ID,NAME,SECTION,SALARY,AMOUNT,RECEIPT_NO";
+    const lines = [];
+    sets.forEach((rows, sIdx) => {
+      rows.forEach((r, i) => {
+        lines.push([`Set ${sIdx + 1}`, i + 1, r.staffId, `"${r.name}"`, `"${r.section}"`, numVal(r.salary), numVal(r.amount), `"${r.receiptNo || ""}"`].join(","));
       });
-      const rows = sortBySectionOrder(state.staff).map(st => ({
-        staffId: st.staffId, name: st.name, section: st.section, gender: st.gender,
-        basicPay: byStaff[st.staffId] || 0, address: st.address || "",
-        clPlusDays: 0, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0,
-        remarks: "Caution Deposit Income"
-      }));
-      if (!state.savedReports[state.activeYear]) state.savedReports[state.activeYear] = {};
-      state.savedReports[state.activeYear]["CAUTION DEPOSIT MARCH"] = {
-        month: "CAUTION DEPOSIT MARCH", year: state.activeYear, daysInMonth: 31,
-        savedAt: store.updatedAt, rows
-      };
-    }
-    saveState(); renderAll();
-    alert("Caution Deposit receipts saved" + (syncToMarchReport ? " and synced to CAUTION DEPOSIT MARCH report." : "."));
+    });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([[header, ...lines].join("\n")], { type: "text/csv" }));
+    a.download = `Caution_Deposit_5Sets_${state.activeYear}.csv`; a.click();
   }
 
-  function exportCautionCSV() {
-    const store = getCautionStore();
-    const header = "RECEIPT_NO,STAFF_ID,NAME,SECTION,AMOUNT,DATE,STATUS";
-    const lines = (store.receipts || []).map(r => `"${r.receiptNo}","${r.staffId}","${r.name}","${r.section}",${r.amount},"${r.date || ""}","${r.status}"`);
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([[header, ...lines].join("\n")], { type: "text/csv" }));
-    a.download = `Caution_Deposit_March_${state.activeYear}.csv`; a.click();
+  // Ledger Report (Monthly summary from savedReports)
+  function renderLedgerReport() {
+    const yearReports = state.savedReports[state.activeYear] || {};
+    const keys = Object.keys(yearReports);
+    const sel = document.getElementById("ledgerMonthFilter");
+    const prev = sel.value || "ALL";
+    sel.innerHTML = `<option value="ALL">All Saved Months (Year Total)</option>` + keys.map(k => `<option value="${k}">${k} ${state.activeYear}</option>`).join("");
+    if (prev === "ALL" || keys.includes(prev)) sel.value = prev;
+
+    const targetKeys = sel.value === "ALL" ? keys : (keys.includes(sel.value) ? [sel.value] : []);
+    let gStaff = 0, gBasic = 0, gClp = 0, gClm = 0, gAllow = 0, gFood = 0, gEpf = 0, gEsi = 0, gNet = 0;
+
+    document.getElementById("ledgerTableBody").innerHTML = targetKeys.length
+      ? targetKeys.map((k, i) => {
+          const rec = yearReports[k];
+          const rows = rec.rows || [];
+          const days = numVal(rec.daysInMonth) || 30;
+          let mBasic = 0, mClp = 0, mClm = 0, mAllow = 0, mFood = 0, mEpf = 0, mEsi = 0, mNet = 0;
+          rows.forEach(r => {
+            const c = calcRow(r, days);
+            mBasic += c.basic; mClp += c.clPlusAmt; mClm += c.clMinusAmt; mAllow += c.allowance;
+            mFood += c.food; mEpf += c.epf; mEsi += c.esi; mNet += c.net;
+          });
+          gStaff += rows.length; gBasic += mBasic; gClp += mClp; gClm += mClm; gAllow += mAllow;
+          gFood += mFood; gEpf += mEpf; gEsi += mEsi; gNet += mNet;
+          return `
+            <tr>
+              <td class="center">${i + 1}</td>
+              <td><strong>${rec.month}</strong></td>
+              <td class="center">${rows.length}</td>
+              <td class="num">${fmt0(mBasic)}</td>
+              <td class="num">${fmt0(mClp)}</td>
+              <td class="num">${fmt0(mClm)}</td>
+              <td class="num">${fmt0(mAllow)}</td>
+              <td class="num">${fmt0(mFood)}</td>
+              <td class="num">${fmt0(mEpf)}</td>
+              <td class="num">${fmt0(mEsi)}</td>
+              <td class="num net-val">${fmt0(mNet)}</td>
+            </tr>`;
+        }).join("")
+      : `<tr><td colspan="11" class="center" style="color:var(--muted);">No saved salary months in ${state.activeYear}.</td></tr>`;
+
+    document.getElementById("ledgerTableFoot").innerHTML =
+      `<tr style="background:#e2e8f0;font-weight:800;"><td colspan="2" class="center">TOTAL</td><td class="center">${gStaff}</td><td class="num">${fmt0(gBasic)}</td><td class="num">${fmt0(gClp)}</td><td class="num">${fmt0(gClm)}</td><td class="num">${fmt0(gAllow)}</td><td class="num">${fmt0(gFood)}</td><td class="num">${fmt0(gEpf)}</td><td class="num">${fmt0(gEsi)}</td><td class="num net-val">${fmt0(gNet)}</td></tr>`;
+  }
+
+  function exportLedgerCSV() {
+    const yearReports = state.savedReports[state.activeYear] || {};
+    const keys = Object.keys(yearReports);
+    const header = "SL,MONTH,STAFF,BASIC,CL_PLUS,CL_MINUS,ALLOWANCE,FOOD,EPF,ESI,NET_SALARY";
+    const lines = keys.map((k, i) => {
+      const rec = yearReports[k]; const days = numVal(rec.daysInMonth) || 30;
+      let mBasic = 0, mClp = 0, mClm = 0, mAllow = 0, mFood = 0, mEpf = 0, mEsi = 0, mNet = 0;
+      (rec.rows || []).forEach(r => { const c = calcRow(r, days); mBasic += c.basic; mClp += c.clPlusAmt; mClm += c.clMinusAmt; mAllow += c.allowance; mFood += c.food; mEpf += c.epf; mEsi += c.esi; mNet += c.net; });
+      return [i + 1, `"${rec.month}"`, (rec.rows || []).length, mBasic, mClp, mClm, mAllow, mFood, mEpf, mEsi, mNet].join(",");
+    });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([[header, ...lines].join("\n")], { type: "text/csv" }));
+    a.download = `Ledger_Report_${state.activeYear}.csv`; a.click();
   }
 
   function exportSalaryCSV() {
@@ -1195,7 +1208,7 @@
   function importBackupJSON(event) { const file = event.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = (e) => { try { const parsed = JSON.parse(e.target.result); if (parsed && Array.isArray(parsed.staff)) { state = normalizeImported(parsed); saveState(); renderAll(); alert("Backup restored."); } } catch (err) { alert("Invalid JSON."); } event.target.value = ""; }; reader.readAsText(file); }
   function clearAllStaffAndStartFresh() { if (!confirm("Remove all current staff and start with an empty staff register?")) return; state.staff = []; state.draftSalary.rows = []; saveState(); renderAll(); }
 
-  function renderAll() { renderYearDropdown(); renderHome(); renderStaffTable(); renderSalaryTab(); renderCautionTab(); renderReportTab(); renderSettings(); }
+  function renderAll() { renderYearDropdown(); renderHome(); renderStaffTable(); renderSalaryTab(); renderCautionTab(); renderLedgerReport(); renderReportTab(); renderSettings(); }
 </script>
 </body>
 </html>
