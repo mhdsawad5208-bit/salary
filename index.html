@@ -142,6 +142,12 @@
     .net-val { font-weight: 800; color: #166534; }
     .warn-cell { background: #fef2f2 !important; color: #b91c1c; font-weight: 700; }
 
+    .status-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+    .status-active { background: #dcfce7; color: #166534; }
+    .status-leave { background: #fef3c7; color: #92400e; }
+    .status-relieved { background: #fee2e2; color: #991b1b; }
+    tr.row-leave { background: #fffbeb !important; opacity: 0.9; }
+
     .set-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
     .set-tabs button { padding: 8px 14px; border-radius: 6px; border: 1px solid var(--border); background: #fff; font-weight: 700; cursor: pointer; }
     .set-tabs button.active { background: var(--secondary); color: #fff; border-color: var(--secondary); }
@@ -214,15 +220,15 @@
       </div>
 
       <div class="stats-grid">
-        <div class="stat-box"><div class="stat-label">Total Staff</div><div class="stat-value" id="statTotalStaff">0</div></div>
-        <div class="stat-box teal"><div class="stat-label">Male Staff</div><div class="stat-value" id="statMaleStaff">0</div></div>
-        <div class="stat-box pink"><div class="stat-label">Female Staff</div><div class="stat-value" id="statFemaleStaff">0</div></div>
+        <div class="stat-box"><div class="stat-label">Active Staff</div><div class="stat-value" id="statTotalStaff">0</div></div>
+        <div class="stat-box teal"><div class="stat-label">Male (Active)</div><div class="stat-value" id="statMaleStaff">0</div></div>
+        <div class="stat-box pink"><div class="stat-label">Female (Active)</div><div class="stat-value" id="statFemaleStaff">0</div></div>
         <div class="stat-box green"><div class="stat-label">Saved Months (Year)</div><div class="stat-value" id="statSavedMonths">0</div></div>
         <div class="stat-box amber"><div class="stat-label">Last Saved Net (₹)</div><div class="stat-value" id="statLastNet">₹0.00</div></div>
       </div>
 
       <div class="card">
-        <div class="card-title">Section-wise Staff Count</div>
+        <div class="card-title">Section-wise Staff Count (Active)</div>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Section</th><th class="center">Total</th><th class="center">Male</th><th class="center">Female</th></tr></thead>
@@ -253,6 +259,14 @@
             </div>
             <div class="form-group"><label>Gender</label><select id="stGender"><option value="Male">Male</option><option value="Female">Female</option></select></div>
             <div class="form-group"><label>Basic Pay (₹)</label><input type="text" inputmode="decimal" id="stBasic" value="0" /></div>
+            <div class="form-group">
+              <label>Status</label>
+              <select id="stStatus">
+                <option value="Active">Active</option>
+                <option value="On Leave">On Leave</option>
+                <option value="Relieved">Relieved</option>
+              </select>
+            </div>
             <div class="form-group"><label>Address / Phone</label><input type="text" id="stAddress" autocomplete="off" placeholder="Address details" /></div>
           </div>
           <div class="toolbar-left">
@@ -283,7 +297,7 @@
               <tr>
                 <th class="center">SL</th><th class="center">STAFF ID</th><th>NAME</th>
                 <th class="center">SECTION</th><th class="center">GENDER</th>
-                <th class="num">BASIC PAY</th><th>ADDRESS</th><th class="center">ACTIONS</th>
+                <th class="num">BASIC PAY</th><th class="center">STATUS</th><th>ADDRESS</th><th class="center">ACTIONS</th>
               </tr>
             </thead>
             <tbody id="staffTableBody"></tbody>
@@ -316,11 +330,14 @@
             <button class="btn btn-outline" onclick="exportSalaryCSV()">Export CSV</button>
           </div>
         </div>
+        <p style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">
+          Status <strong>On Leave</strong> sets Net Salary to ₹0 for that month without removing the staff member. <strong>Relieved</strong> staff are excluded from new months while remaining in past saved reports.
+        </p>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th class="center">SL</th><th class="center">STAFF ID</th><th>NAME</th><th class="center">SECTION</th>
+                <th class="center">SL</th><th class="center">STAFF ID</th><th>NAME</th><th class="center">SECTION</th><th class="center">STATUS</th>
                 <th class="num">BASIC</th><th class="center">CL+ D</th><th class="num">CL+ ₹</th>
                 <th class="center">CL- D</th><th class="num">CL- ₹</th><th class="num">ALLOW (+)</th>
                 <th class="num">FOOD (-)</th><th class="num">EPF (-)</th><th class="num">ESI (-)</th>
@@ -334,7 +351,7 @@
       </div>
     </section>
 
-    <!-- CAUTION DEPOSIT (5 SETS: ALL STAFF SALARY + AMOUNT + RECEIPT NO) -->
+    <!-- CAUTION DEPOSIT (5 SETS) -->
     <section id="tab-caution" class="tab-panel">
       <div class="card">
         <div class="card-title">
@@ -372,7 +389,7 @@
       </div>
     </section>
 
-    <!-- NEW: LEDGER REPORT (MONTHLY LEDGER SUMMARY FROM SAVED MONTHS) -->
+    <!-- LEDGER REPORT -->
     <section id="tab-ledger" class="tab-panel">
       <div class="card">
         <div class="card-title">
@@ -385,22 +402,14 @@
             <button class="btn btn-primary" onclick="window.print()">Print</button>
           </div>
         </div>
-
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th class="center">SL</th>
-                <th>MONTH</th>
-                <th class="center">STAFF</th>
-                <th class="num">BASIC (₹)</th>
-                <th class="num">CL+ (₹)</th>
-                <th class="num">CL- (₹)</th>
-                <th class="num">ALLOWANCE (₹)</th>
-                <th class="num">FOOD (₹)</th>
-                <th class="num">EPF (₹)</th>
-                <th class="num">ESI (₹)</th>
-                <th class="num">NET SALARY (₹)</th>
+                <th class="center">SL</th><th>MONTH</th><th class="center">STAFF</th>
+                <th class="num">BASIC (₹)</th><th class="num">CL+ (₹)</th><th class="num">CL- (₹)</th>
+                <th class="num">ALLOWANCE (₹)</th><th class="num">FOOD (₹)</th><th class="num">EPF (₹)</th>
+                <th class="num">ESI (₹)</th><th class="num">NET SALARY (₹)</th>
               </tr>
             </thead>
             <tbody id="ledgerTableBody"></tbody>
@@ -488,7 +497,7 @@
             <input type="file" accept=".json" style="display:none;" onchange="importBackupJSON(event)" />
           </label>
           <button class="btn btn-outline" onclick="importLegacyStorage()">Import Old Browser Data</button>
-          <button class="btn btn-outline" onclick="pushToFirestore(true)">Sync to Firebase Now</button>
+          <button class="btn btn-outline" onclick="pushAllToFirestore(true)">Sync All to Firebase Now</button>
           <button class="btn btn-danger" onclick="clearAllStaffAndStartFresh()">Clear All Staff (Fresh Start)</button>
         </div>
       </div>
@@ -513,9 +522,10 @@
 
   const FB_COLLECTION = "kyhss_salary_app";
   const FB_DOC_ID = "main_state";
+  const FB_MONTHS_SUBCOL = "saved_months";
 
-  const STORAGE_KEY = "kyhss_salary_v13_ledger_5sets";
-  const LEGACY_KEYS = ["kyhss_salary_v12_cd_march", "kyhss_salary_v11_cd", "kyhss_salary_v10_order", "kyhss_salary_v9_fb"];
+  const STORAGE_KEY = "kyhss_salary_v14_status_docs";
+  const LEGACY_KEYS = ["kyhss_salary_v13_ledger_5sets", "kyhss_salary_v12_cd_march", "kyhss_salary_v11_cd", "kyhss_salary_v10_order", "kyhss_salary_v9_fb"];
   const MONTH_ORDER = [
     "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER",
     "OCTOBER", "NOVEMBER", "DECEMBER", "JANUARY", "FEBRUARY",
@@ -532,6 +542,10 @@
   if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
   const auth = firebase.auth();
   const db = firebase.firestore();
+
+  const mainDocRef = () => db.collection(FB_COLLECTION).doc(FB_DOC_ID);
+  const monthsColRef = () => mainDocRef().collection(FB_MONTHS_SUBCOL);
+  const monthDocId = (year, month) => `${normalizeYear(year)}__${String(month).trim().toUpperCase()}`;
 
   window.addEventListener("DOMContentLoaded", () => {
     const emailEl = document.getElementById("loginEmail");
@@ -562,7 +576,8 @@
     auth.signOut().then(() => { document.getElementById("loginEmail").value = ""; document.getElementById("loginPassword").value = ""; });
   }
 
-  let unsubSnapshot = null;
+  let unsubMain = null;
+  let unsubMonths = null;
   auth.onAuthStateChanged((user) => {
     if (user) {
       document.getElementById("loginScreen").style.display = "none";
@@ -570,7 +585,8 @@
       renderAll();
       startFirestoreSync();
     } else {
-      if (unsubSnapshot) { unsubSnapshot(); unsubSnapshot = null; }
+      if (unsubMain) { unsubMain(); unsubMain = null; }
+      if (unsubMonths) { unsubMonths(); unsubMonths = null; }
       document.getElementById("appShell").style.display = "none";
       document.getElementById("loginScreen").style.display = "flex";
     }
@@ -614,7 +630,7 @@
       staff: [],
       draftSalary: { month: "NOVEMBER", daysInMonth: 30, rows: [] },
       savedReports: {},
-      cautionSets: {}, // { [year]: [ rowsSet1, rowsSet2, rowsSet3, rowsSet4, rowsSet5 ] }
+      cautionSets: {},
       updatedAt: 0
     };
   }
@@ -629,10 +645,15 @@
     return String(y || "2026-27").replace(/\s+/g, "").replace("2025-2026", "2025-26").replace("2026-2027", "2026-27").replace("2027-2028", "2027-28");
   }
 
+  function normalizeStaffStatus(status) {
+    if (status === "On Leave" || status === "Relieved") return status;
+    return "Active";
+  }
+
   function normalizeImported(parsed) {
     const base = createDefaultState();
-    const staff = sortBySectionOrder(Array.isArray(parsed.staff) ? parsed.staff : []);
-    const draftRows = sortBySectionOrder((parsed.draftSalary && Array.isArray(parsed.draftSalary.rows)) ? parsed.draftSalary.rows : JSON.parse(JSON.stringify(staff)));
+    const staff = sortBySectionOrder((Array.isArray(parsed.staff) ? parsed.staff : []).map(s => ({ ...s, status: normalizeStaffStatus(s.status) })));
+    const draftRows = sortBySectionOrder(((parsed.draftSalary && Array.isArray(parsed.draftSalary.rows)) ? parsed.draftSalary.rows : JSON.parse(JSON.stringify(staff))).map(r => ({ ...r, status: normalizeStaffStatus(r.status) })));
     const savedReports = {};
     if (parsed.savedReports && typeof parsed.savedReports === "object") {
       Object.entries(parsed.savedReports).forEach(([yr, monthsObj]) => {
@@ -640,7 +661,7 @@
         savedReports[ny] = {};
         if (monthsObj && typeof monthsObj === "object") {
           Object.entries(monthsObj).forEach(([mKey, rec]) => {
-            savedReports[ny][mKey] = { ...rec, rows: sortBySectionOrder(rec.rows || []) };
+            savedReports[ny][mKey] = { ...rec, rows: sortBySectionOrder((rec.rows || []).map(r => ({ ...r, status: normalizeStaffStatus(r.status) }))) };
           });
         }
       });
@@ -698,32 +719,121 @@
     alert("No previous staff data found in this browser.");
   }
 
-  function saveState() { state.updatedAt = Date.now(); localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); if (!isApplyingRemote) scheduleFirestorePush(); }
+  function saveState() {
+    state.updatedAt = Date.now();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    if (!isApplyingRemote) scheduleFirestoreMainPush();
+  }
+
   function setCloudBadge(text, cls) { const el = document.getElementById("cloudBadge"); el.textContent = text; el.className = "badge " + cls; }
 
+  // Sync main state doc + listen to month-wise saved_months subcollection
   function startFirestoreSync() {
-    if (unsubSnapshot) unsubSnapshot();
+    if (unsubMain) unsubMain();
+    if (unsubMonths) unsubMonths();
     setCloudBadge("Syncing...", "unsaved");
-    unsubSnapshot = db.collection(FB_COLLECTION).doc(FB_DOC_ID).onSnapshot((snap) => {
+
+    unsubMain = mainDocRef().onSnapshot((snap) => {
       if (snap.exists) {
         const remote = snap.data();
         if (remote && Array.isArray(remote.staff) && (Number(remote.updatedAt) || 0) > (Number(state.updatedAt) || 0)) {
-          isApplyingRemote = true; state = normalizeImported(remote);
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); renderAll(); isApplyingRemote = false;
+          isApplyingRemote = true;
+          const preservedReports = state.savedReports;
+          state = normalizeImported({ ...remote, savedReports: remote.savedReports || preservedReports });
+          if (Object.keys(preservedReports).length && !Object.keys(state.savedReports).length) {
+            state.savedReports = preservedReports;
+          }
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          renderAll();
+          isApplyingRemote = false;
         }
         setCloudBadge("Cloud Synced", "cloud");
       } else if (state.staff.length > 0 || Object.keys(state.savedReports).length > 0) {
-        pushToFirestore(false);
-      } else { setCloudBadge("Cloud Ready", "cloud"); }
+        pushAllToFirestore(false);
+      } else {
+        setCloudBadge("Cloud Ready", "cloud");
+      }
     }, () => { setCloudBadge("Local", ""); });
+
+    unsubMonths = monthsColRef().onSnapshot((qs) => {
+      if (qs.empty) return;
+      isApplyingRemote = true;
+      qs.forEach((doc) => {
+        const rec = doc.data();
+        if (!rec || !rec.year || !rec.month) return;
+        const yr = normalizeYear(rec.year);
+        if (!state.savedReports[yr]) state.savedReports[yr] = {};
+        state.savedReports[yr][rec.month] = {
+          ...rec,
+          rows: sortBySectionOrder((rec.rows || []).map(r => ({ ...r, status: normalizeStaffStatus(r.status) })))
+        };
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+      isApplyingRemote = false;
+      setCloudBadge("Cloud Synced", "cloud");
+    }, () => {});
   }
 
-  function scheduleFirestorePush() { if (!auth.currentUser) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => pushToFirestore(false), 600); }
-  function pushToFirestore(showAlert) {
+  function scheduleFirestoreMainPush() {
+    if (!auth.currentUser) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => pushMainToFirestore(), 600);
+  }
+
+  function pushMainToFirestore() {
+    if (!auth.currentUser) return;
+    const payload = {
+      schoolName: state.schoolName,
+      schoolAddress: state.schoolAddress,
+      years: state.years,
+      activeYear: state.activeYear,
+      staff: state.staff,
+      draftSalary: state.draftSalary,
+      cautionSets: state.cautionSets,
+      updatedAt: state.updatedAt
+    };
+    setCloudBadge("Syncing...", "unsaved");
+    mainDocRef().set(payload, { merge: true })
+      .then(() => setCloudBadge("Cloud Synced", "cloud"))
+      .catch(() => setCloudBadge("Local", ""));
+  }
+
+  function saveMonthDocToFirestore(year, month, record) {
+    if (!auth.currentUser) return Promise.resolve();
+    setCloudBadge("Syncing...", "unsaved");
+    return monthsColRef().doc(monthDocId(year, month)).set(record)
+      .then(() => setCloudBadge("Cloud Synced", "cloud"))
+      .catch(() => setCloudBadge("Local", ""));
+  }
+
+  function deleteMonthDocFromFirestore(year, month) {
+    if (!auth.currentUser) return Promise.resolve();
+    return monthsColRef().doc(monthDocId(year, month)).delete().catch(() => {});
+  }
+
+  function pushAllToFirestore(showAlert) {
     if (!auth.currentUser) { if (showAlert) alert("Please sign in first."); return; }
     setCloudBadge("Syncing...", "unsaved");
-    db.collection(FB_COLLECTION).doc(FB_DOC_ID).set(state)
-      .then(() => { setCloudBadge("Cloud Synced", "cloud"); if (showAlert) alert("Synced to Firebase Firestore!"); })
+    const tasks = [mainDocRef().set({
+      schoolName: state.schoolName,
+      schoolAddress: state.schoolAddress,
+      years: state.years,
+      activeYear: state.activeYear,
+      staff: state.staff,
+      draftSalary: state.draftSalary,
+      cautionSets: state.cautionSets,
+      updatedAt: state.updatedAt
+    }, { merge: true })];
+
+    Object.entries(state.savedReports || {}).forEach(([yr, monthsObj]) => {
+      Object.entries(monthsObj || {}).forEach(([mKey, rec]) => {
+        tasks.push(monthsColRef().doc(monthDocId(yr, mKey)).set({ ...rec, year: normalizeYear(yr), month: mKey }));
+      });
+    });
+
+    Promise.all(tasks)
+      .then(() => { setCloudBadge("Cloud Synced", "cloud"); if (showAlert) alert("All data & month-wise documents synced to Firebase!"); })
       .catch((err) => { setCloudBadge("Local", ""); if (showAlert) alert("Sync failed: " + err.message); });
   }
 
@@ -732,6 +842,10 @@
   function fmt0(n) { return Number(n || 0).toLocaleString("en-IN"); }
 
   function calcRow(s, days = 30) {
+    const status = normalizeStaffStatus(s.status);
+    if (status === "On Leave") {
+      return { basic: numVal(s.basicPay), clPlusAmt: 0, clMinusAmt: 0, allowance: 0, food: 0, epf: 0, esi: 0, net: 0 };
+    }
     const d = Number(days) || 30;
     const basic = numVal(s.basicPay);
     const clPlusAmt = Math.round((basic / d) * numVal(s.clPlusDays));
@@ -756,6 +870,12 @@
     }
     if (rem > 0) parts.push(rem);
     return parts;
+  }
+
+  function statusBadgeHTML(st) {
+    const s = normalizeStaffStatus(st);
+    const cls = s === "Active" ? "status-active" : (s === "On Leave" ? "status-leave" : "status-relieved");
+    return `<span class="status-pill ${cls}">${s}</span>`;
   }
 
   function switchTab(tab) {
@@ -784,9 +904,10 @@
   function renderHome() {
     document.getElementById("headerSchoolName").textContent = state.schoolName;
     document.getElementById("homeSchoolDetails").innerHTML = `<strong>School:</strong> ${state.schoolName}<br/><strong>Address:</strong> ${state.schoolAddress}<br/><strong>Active Academic Year:</strong> ${state.activeYear}`;
-    const total = state.staff.length;
-    const male = state.staff.filter(s => s.gender === "Male").length;
-    const female = state.staff.filter(s => s.gender === "Female").length;
+    const activeStaff = state.staff.filter(s => normalizeStaffStatus(s.status) !== "Relieved");
+    const total = activeStaff.length;
+    const male = activeStaff.filter(s => s.gender === "Male").length;
+    const female = activeStaff.filter(s => s.gender === "Female").length;
     const yearReports = state.savedReports[state.activeYear] || {};
     const keys = Object.keys(yearReports);
     let lastNet = 0;
@@ -798,7 +919,7 @@
     document.getElementById("statLastNet").textContent = "₹" + fmt(lastNet);
 
     const map = {};
-    state.staff.forEach(s => {
+    activeStaff.forEach(s => {
       const sec = s.section || "Other";
       if (!map[sec]) map[sec] = { total: 0, male: 0, female: 0 };
       map[sec].total++; if (s.gender === "Male") map[sec].male++; else map[sec].female++;
@@ -806,24 +927,25 @@
     const sortedSecs = Object.entries(map).sort((a, b) => sectionRank(a[0]) - sectionRank(b[0]) || a[0].localeCompare(b[0]));
     document.getElementById("homeSectionBody").innerHTML = sortedSecs.length
       ? sortedSecs.map(([sec, d]) => `<tr><td><strong>${sec}</strong></td><td class="center">${d.total}</td><td class="center">${d.male}</td><td class="center">${d.female}</td></tr>`).join("")
-      : `<tr><td colspan="4" class="center" style="color:var(--muted);">No staff added yet.</td></tr>`;
+      : `<tr><td colspan="4" class="center" style="color:var(--muted);">No active staff added yet.</td></tr>`;
   }
 
   function renderStaffTable() {
     const q = (document.getElementById("staffSearch").value || "").toLowerCase();
-    const rows = state.staff.map((s, idx) => ({ s, idx })).filter(({ s }) => (s.staffId + " " + s.name + " " + s.section).toLowerCase().includes(q));
+    const rows = state.staff.map((s, idx) => ({ s, idx })).filter(({ s }) => (s.staffId + " " + s.name + " " + s.section + " " + (s.status || "Active")).toLowerCase().includes(q));
     document.getElementById("staffTableBody").innerHTML = rows.length
       ? rows.map(({ s, idx }, i) => `
           <tr>
             <td class="center">${i + 1}</td><td class="center"><strong>${s.staffId}</strong></td><td>${s.name}</td>
             <td class="center">${s.section}</td><td class="center">${s.gender}</td><td class="num">${fmt(s.basicPay)}</td>
+            <td class="center">${statusBadgeHTML(s.status)}</td>
             <td>${s.address || "-"}</td>
             <td class="center">
               <button class="icon-btn" title="Edit" onclick="editStaff(${idx})">✏️</button>
               <button class="icon-btn danger" title="Delete" onclick="deleteStaff(${idx})">🗑️</button>
             </td>
           </tr>`).join("")
-      : `<tr><td colspan="8" class="center" style="color:var(--muted);">Staff register is empty. Add staff or upload CSV.</td></tr>`;
+      : `<tr><td colspan="9" class="center" style="color:var(--muted);">Staff register is empty. Add staff or upload CSV.</td></tr>`;
   }
 
   document.getElementById("staffForm").addEventListener("submit", (e) => {
@@ -835,13 +957,19 @@
       section: document.getElementById("stSection").value.trim().toUpperCase(),
       gender: document.getElementById("stGender").value,
       basicPay: numVal(document.getElementById("stBasic").value),
+      status: normalizeStaffStatus(document.getElementById("stStatus").value),
       address: document.getElementById("stAddress").value.trim()
     };
     if (idx >= 0 && state.staff[idx]) {
       const targetId = state.staff[idx].staffId;
       state.staff[idx] = { ...state.staff[idx], ...entry };
-      const dIdx = state.draftSalary.rows.findIndex(r => r.staffId === targetId);
-      if (dIdx >= 0) state.draftSalary.rows[dIdx] = { ...state.draftSalary.rows[dIdx], ...entry };
+      if (entry.status === "Relieved") {
+        state.draftSalary.rows = state.draftSalary.rows.filter(r => r.staffId !== targetId);
+      } else {
+        const dIdx = state.draftSalary.rows.findIndex(r => r.staffId === targetId);
+        if (dIdx >= 0) state.draftSalary.rows[dIdx] = { ...state.draftSalary.rows[dIdx], ...entry };
+        else state.draftSalary.rows.push({ ...entry, clPlusDays: 0, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "" });
+      }
     } else {
       const full = { ...entry, clPlusDays: 0, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "" };
       state.staff.push(full);
@@ -852,7 +980,7 @@
         state.draftSalary.month = MONTH_ORDER[nextIdx];
         state.draftSalary.daysInMonth = MONTH_DAYS[state.draftSalary.month] || 30;
       }
-      state.draftSalary.rows.push(JSON.parse(JSON.stringify(full)));
+      if (entry.status !== "Relieved") state.draftSalary.rows.push(JSON.parse(JSON.stringify(full)));
     }
     state.staff = sortBySectionOrder(state.staff);
     state.draftSalary.rows = sortBySectionOrder(state.draftSalary.rows);
@@ -864,7 +992,9 @@
     document.getElementById("editStaffIndex").value = idx;
     document.getElementById("stId").value = s.staffId; document.getElementById("stName").value = s.name;
     document.getElementById("stSection").value = s.section; document.getElementById("stGender").value = s.gender;
-    document.getElementById("stBasic").value = s.basicPay; document.getElementById("stAddress").value = s.address || "";
+    document.getElementById("stBasic").value = s.basicPay;
+    document.getElementById("stStatus").value = normalizeStaffStatus(s.status);
+    document.getElementById("stAddress").value = s.address || "";
     document.getElementById("staffSubmitBtn").textContent = "Update Staff";
   }
 
@@ -875,10 +1005,10 @@
     saveState(); renderAll();
   }
 
-  function resetStaffForm() { document.getElementById("staffForm").reset(); document.getElementById("editStaffIndex").value = "-1"; document.getElementById("staffSubmitBtn").textContent = "Save Staff"; }
+  function resetStaffForm() { document.getElementById("staffForm").reset(); document.getElementById("stStatus").value = "Active"; document.getElementById("editStaffIndex").value = "-1"; document.getElementById("staffSubmitBtn").textContent = "Save Staff"; }
 
   function downloadStaffCSVTemplate() {
-    const csv = "staffId,name,section,gender,basicPay,address\nKYS_01,SAMPLE STAFF,HSS,Female,15000,Athavanad\n";
+    const csv = "staffId,name,section,gender,basicPay,address,status\nKYS_01,SAMPLE STAFF,HSS,Female,15000,Athavanad,Active\n";
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "staff_template.csv"; a.click();
   }
 
@@ -890,8 +1020,10 @@
       for (let i = 1; i < lines.length; i++) {
         const cols = lines[i].split(",").map(c => c.trim());
         if (cols.length >= 3 && cols[0] && cols[1]) {
-          const item = { staffId: cols[0], name: cols[1].toUpperCase(), section: (cols[2] || "Staff").toUpperCase(), gender: (cols[3] || "Male").toLowerCase().startsWith("f") ? "Female" : "Male", basicPay: numVal(cols[4]), address: cols[5] || "", clPlusDays: 0, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "" };
-          state.staff.push(item); state.draftSalary.rows.push(JSON.parse(JSON.stringify(item)));
+          const st = normalizeStaffStatus(cols[6]);
+          const item = { staffId: cols[0], name: cols[1].toUpperCase(), section: (cols[2] || "Staff").toUpperCase(), gender: (cols[3] || "Male").toLowerCase().startsWith("f") ? "Female" : "Male", basicPay: numVal(cols[4]), address: cols[5] || "", status: st, clPlusDays: 0, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "" };
+          state.staff.push(item);
+          if (st !== "Relieved") state.draftSalary.rows.push(JSON.parse(JSON.stringify(item)));
         }
       }
       state.staff = sortBySectionOrder(state.staff); state.draftSalary.rows = sortBySectionOrder(state.draftSalary.rows);
@@ -908,35 +1040,73 @@
     const keys = Object.keys(yearReports);
     document.getElementById("loadSavedMonthSelect").innerHTML = `<option value="">Load Previous Month to Edit (${state.activeYear})...</option>` + keys.map(k => `<option value="${k}">${k} ${state.activeYear}</option>`).join("");
 
+    // Include Active & On Leave staff; skip Relieved
     const existingIds = new Set((draft.rows || []).map(r => r.staffId));
-    state.staff.forEach(st => { if (!existingIds.has(st.staffId)) draft.rows.push({ ...st, clPlusDays: 0, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "" }); });
+    state.staff.forEach(st => {
+      if (normalizeStaffStatus(st.status) === "Relieved") return;
+      if (!existingIds.has(st.staffId)) draft.rows.push({ ...st, status: normalizeStaffStatus(st.status), clPlusDays: 0, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "" });
+    });
 
-    const rows = sortBySectionOrder(draft.rows || []); draft.rows = rows;
+    const rows = sortBySectionOrder((draft.rows || []).filter(r => normalizeStaffStatus(r.status) !== "Relieved"));
+    draft.rows = rows;
     const days = numVal(draft.daysInMonth) || 30;
     let tBasic = 0, tClp = 0, tClm = 0, tAllow = 0, tFood = 0, tEpf = 0, tEsi = 0, tNet = 0;
 
     document.getElementById("salaryTableBody").innerHTML = rows.length
       ? rows.map((s, idx) => {
+          const st = normalizeStaffStatus(s.status);
           const c = calcRow(s, days);
-          tBasic += c.basic; tClp += c.clPlusAmt; tClm += c.clMinusAmt; tAllow += c.allowance; tFood += c.food; tEpf += c.epf; tEsi += c.esi; tNet += c.net;
-          return `<tr><td class="center">${idx + 1}</td><td class="center"><strong>${s.staffId}</strong></td><td style="white-space:nowrap;">${s.name}</td><td class="center">${s.section}</td><td class="num"><input class="cell-input basic" type="text" inputmode="decimal" value="${c.basic}" onchange="updateDraftField(${idx},'basicPay',this.value)" /></td><td class="center"><input class="cell-input" style="width:54px;" type="text" inputmode="decimal" value="${s.clPlusDays || 0}" onchange="updateDraftField(${idx},'clPlusDays',this.value)" /></td><td class="num">${fmt0(c.clPlusAmt)}</td><td class="center"><input class="cell-input" style="width:54px;" type="text" inputmode="decimal" value="${s.clMinusDays || 0}" onchange="updateDraftField(${idx},'clMinusDays',this.value)" /></td><td class="num">${fmt0(c.clMinusAmt)}</td><td class="num"><input class="cell-input" type="text" inputmode="decimal" value="${c.allowance}" onchange="updateDraftField(${idx},'allowance',this.value)" /></td><td class="num"><input class="cell-input" type="text" inputmode="decimal" value="${c.food}" onchange="updateDraftField(${idx},'food',this.value)" /></td><td class="num"><input class="cell-input" type="text" inputmode="decimal" value="${c.epf}" onchange="updateDraftField(${idx},'epf',this.value)" /></td><td class="num"><input class="cell-input" type="text" inputmode="decimal" value="${c.esi}" onchange="updateDraftField(${idx},'esi',this.value)" /></td><td class="num net-val">${fmt(c.net)}</td><td><input class="cell-input wide" type="text" value="${s.remarks || ""}" onchange="updateDraftField(${idx},'remarks',this.value)" /></td></tr>`;
+          if (st !== "On Leave") tBasic += c.basic;
+          tClp += c.clPlusAmt; tClm += c.clMinusAmt; tAllow += c.allowance; tFood += c.food; tEpf += c.epf; tEsi += c.esi; tNet += c.net;
+          return `<tr class="${st === "On Leave" ? "row-leave" : ""}">
+            <td class="center">${idx + 1}</td>
+            <td class="center"><strong>${s.staffId}</strong></td>
+            <td style="white-space:nowrap;">${s.name}</td>
+            <td class="center">${s.section}</td>
+            <td class="center">
+              <select style="padding:3px 5px;font-size:0.78rem;" onchange="updateDraftField(${idx},'status',this.value)">
+                <option value="Active" ${st === "Active" ? "selected" : ""}>Active</option>
+                <option value="On Leave" ${st === "On Leave" ? "selected" : ""}>On Leave</option>
+                <option value="Relieved" ${st === "Relieved" ? "selected" : ""}>Relieved</option>
+              </select>
+            </td>
+            <td class="num"><input class="cell-input basic" type="text" inputmode="decimal" value="${c.basic}" onchange="updateDraftField(${idx},'basicPay',this.value)" /></td>
+            <td class="center"><input class="cell-input" style="width:54px;" type="text" inputmode="decimal" value="${s.clPlusDays || 0}" onchange="updateDraftField(${idx},'clPlusDays',this.value)" ${st === "On Leave" ? "disabled" : ""} /></td>
+            <td class="num">${fmt0(c.clPlusAmt)}</td>
+            <td class="center"><input class="cell-input" style="width:54px;" type="text" inputmode="decimal" value="${s.clMinusDays || 0}" onchange="updateDraftField(${idx},'clMinusDays',this.value)" ${st === "On Leave" ? "disabled" : ""} /></td>
+            <td class="num">${fmt0(c.clMinusAmt)}</td>
+            <td class="num"><input class="cell-input" type="text" inputmode="decimal" value="${c.allowance}" onchange="updateDraftField(${idx},'allowance',this.value)" ${st === "On Leave" ? "disabled" : ""} /></td>
+            <td class="num"><input class="cell-input" type="text" inputmode="decimal" value="${c.food}" onchange="updateDraftField(${idx},'food',this.value)" ${st === "On Leave" ? "disabled" : ""} /></td>
+            <td class="num"><input class="cell-input" type="text" inputmode="decimal" value="${c.epf}" onchange="updateDraftField(${idx},'epf',this.value)" ${st === "On Leave" ? "disabled" : ""} /></td>
+            <td class="num"><input class="cell-input" type="text" inputmode="decimal" value="${c.esi}" onchange="updateDraftField(${idx},'esi',this.value)" ${st === "On Leave" ? "disabled" : ""} /></td>
+            <td class="num net-val">${fmt(c.net)}</td>
+            <td><input class="cell-input wide" type="text" value="${s.remarks || (st === "On Leave" ? "On Leave" : "")}" onchange="updateDraftField(${idx},'remarks',this.value)" /></td>
+          </tr>`;
         }).join("")
-      : `<tr><td colspan="15" class="center" style="color:var(--muted);">No staff in salary list. Add staff in the Staff tab first.</td></tr>`;
+      : `<tr><td colspan="16" class="center" style="color:var(--muted);">No active staff in salary list. Add staff in the Staff tab first.</td></tr>`;
 
-    document.getElementById("salaryTableFoot").innerHTML = `<tr style="background:#e2e8f0;font-weight:800;"><td colspan="4" class="center">TOTAL</td><td class="num">${fmt(tBasic)}</td><td></td><td class="num">${fmt0(tClp)}</td><td></td><td class="num">${fmt0(tClm)}</td><td class="num">${fmt0(tAllow)}</td><td class="num">${fmt0(tFood)}</td><td class="num">${fmt0(tEpf)}</td><td class="num">${fmt0(tEsi)}</td><td class="num net-val">${fmt(tNet)}</td><td></td></tr>`;
+    document.getElementById("salaryTableFoot").innerHTML = `<tr style="background:#e2e8f0;font-weight:800;"><td colspan="5" class="center">TOTAL</td><td class="num">${fmt(tBasic)}</td><td></td><td class="num">${fmt0(tClp)}</td><td></td><td class="num">${fmt0(tClm)}</td><td class="num">${fmt0(tAllow)}</td><td class="num">${fmt0(tFood)}</td><td class="num">${fmt0(tEpf)}</td><td class="num">${fmt0(tEsi)}</td><td class="num net-val">${fmt(tNet)}</td><td></td></tr>`;
   }
 
   function updateDraftField(idx, field, val) {
     const row = state.draftSalary.rows[idx]; if (!row) return;
-    row[field] = field === "remarks" ? val : numVal(val);
-    if (field === "basicPay") { const st = state.staff.find(x => x.staffId === row.staffId); if (st) st.basicPay = row.basicPay; }
+    if (field === "status") {
+      row.status = normalizeStaffStatus(val);
+      const st = state.staff.find(x => x.staffId === row.staffId);
+      if (st) st.status = row.status;
+    } else if (field === "remarks") {
+      row.remarks = val;
+    } else {
+      row[field] = numVal(val);
+      if (field === "basicPay") { const st = state.staff.find(x => x.staffId === row.staffId); if (st) st.basicPay = row.basicPay; }
+    }
     markUnsaved(); saveState(); renderSalaryTab();
   }
 
   function loadSavedMonthIntoSalary(monthKey) {
     if (!monthKey) return;
     const saved = (state.savedReports[state.activeYear] || {})[monthKey]; if (!saved) return;
-    state.draftSalary = { month: saved.month, daysInMonth: saved.daysInMonth || 30, rows: sortBySectionOrder(saved.rows || []).map(r => ({ ...r })) };
+    state.draftSalary = { month: saved.month, daysInMonth: saved.daysInMonth || 30, rows: sortBySectionOrder(saved.rows || []).map(r => ({ ...r, status: normalizeStaffStatus(r.status) })) };
     markUnsaved(); saveState(); renderSalaryTab();
   }
 
@@ -944,23 +1114,35 @@
     const month = document.getElementById("salMonthSelect").value;
     const days = numVal(document.getElementById("salDaysInput").value) || 30;
     const sortedRows = sortBySectionOrder(state.draftSalary.rows || []);
+    const record = { month, year: state.activeYear, daysInMonth: days, savedAt: new Date().toLocaleString(), rows: JSON.parse(JSON.stringify(sortedRows)) };
+
     if (!state.savedReports[state.activeYear]) state.savedReports[state.activeYear] = {};
-    state.savedReports[state.activeYear][month] = { month, year: state.activeYear, daysInMonth: days, savedAt: new Date().toLocaleString(), rows: JSON.parse(JSON.stringify(sortedRows)) };
+    state.savedReports[state.activeYear][month] = record;
+
+    // Save month as its own Firestore document
+    saveMonthDocToFirestore(state.activeYear, month, record);
 
     const nextIdx = (MONTH_ORDER.indexOf(month) + 1) % MONTH_ORDER.length;
     const nextMonth = MONTH_ORDER[nextIdx];
     const nextDays = MONTH_DAYS[nextMonth] || 30;
     state.draftSalary = {
       month: nextMonth, daysInMonth: nextDays,
-      rows: sortedRows.map(r => ({ staffId: r.staffId, name: r.name, section: r.section, gender: r.gender, basicPay: numVal(r.basicPay), address: r.address || "", clPlusDays: 0, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: "" }))
+      rows: sortedRows
+        .filter(r => normalizeStaffStatus(r.status) !== "Relieved")
+        .map(r => ({
+          staffId: r.staffId, name: r.name, section: r.section, gender: r.gender,
+          status: normalizeStaffStatus(r.status) === "On Leave" ? "Active" : normalizeStaffStatus(r.status),
+          basicPay: numVal(r.basicPay), address: r.address || "",
+          clPlusDays: 0, clMinusDays: 0, allowance: 0, food: 0, epf: 0, esi: 0, remarks: ""
+        }))
     };
     hasUnsavedSalary = false;
     const b = document.getElementById("saveStateBadge"); b.textContent = "Saved"; b.className = "badge saved";
     saveState(); renderAll();
-    alert(`Saved ${month} ${state.activeYear}. Next: ${nextMonth} (Basic Pay retained).`);
+    alert(`Saved ${month} ${state.activeYear} as its own Firestore document. Next: ${nextMonth}.`);
   }
 
-  // Caution Deposit — 5 Sets (All Staff Salary + Amount + Receipt No)
+  // Caution Deposit — 5 Sets
   function ensureCautionSets() {
     if (!Array.isArray(state.cautionSets[state.activeYear]) || state.cautionSets[state.activeYear].length !== 5) {
       state.cautionSets[state.activeYear] = [0, 1, 2, 3, 4].map(setIdx =>
@@ -1023,10 +1205,7 @@
           const over = amt > MAX_RECEIPT_AMOUNT;
           return `
             <tr>
-              <td class="center">${i + 1}</td>
-              <td class="center"><strong>${r.staffId}</strong></td>
-              <td>${r.name}</td>
-              <td class="center">${r.section}</td>
+              <td class="center">${i + 1}</td><td class="center"><strong>${r.staffId}</strong></td><td>${r.name}</td><td class="center">${r.section}</td>
               <td class="num"><input class="cell-input basic" type="text" inputmode="decimal" value="${sal}" onchange="updateCautionRow(${i},'salary',this.value)" /></td>
               <td class="num ${over ? 'warn-cell' : ''}"><input class="cell-input basic" type="text" inputmode="decimal" value="${amt}" onchange="updateCautionRow(${i},'amount',this.value)" /></td>
               <td class="center"><input class="cell-input rcpt" type="text" value="${r.receiptNo || ''}" onchange="updateCautionRow(${i},'receiptNo',this.value)" /></td>
@@ -1054,7 +1233,7 @@
     a.download = `Caution_Deposit_5Sets_${state.activeYear}.csv`; a.click();
   }
 
-  // Ledger Report (Monthly summary from savedReports)
+  // Ledger Report
   function renderLedgerReport() {
     const yearReports = state.savedReports[state.activeYear] || {};
     const keys = Object.keys(yearReports);
@@ -1068,31 +1247,15 @@
 
     document.getElementById("ledgerTableBody").innerHTML = targetKeys.length
       ? targetKeys.map((k, i) => {
-          const rec = yearReports[k];
-          const rows = rec.rows || [];
-          const days = numVal(rec.daysInMonth) || 30;
+          const rec = yearReports[k]; const rows = rec.rows || []; const days = numVal(rec.daysInMonth) || 30;
           let mBasic = 0, mClp = 0, mClm = 0, mAllow = 0, mFood = 0, mEpf = 0, mEsi = 0, mNet = 0;
           rows.forEach(r => {
             const c = calcRow(r, days);
-            mBasic += c.basic; mClp += c.clPlusAmt; mClm += c.clMinusAmt; mAllow += c.allowance;
-            mFood += c.food; mEpf += c.epf; mEsi += c.esi; mNet += c.net;
+            if (normalizeStaffStatus(r.status) !== "On Leave") mBasic += c.basic;
+            mClp += c.clPlusAmt; mClm += c.clMinusAmt; mAllow += c.allowance; mFood += c.food; mEpf += c.epf; mEsi += c.esi; mNet += c.net;
           });
-          gStaff += rows.length; gBasic += mBasic; gClp += mClp; gClm += mClm; gAllow += mAllow;
-          gFood += mFood; gEpf += mEpf; gEsi += mEsi; gNet += mNet;
-          return `
-            <tr>
-              <td class="center">${i + 1}</td>
-              <td><strong>${rec.month}</strong></td>
-              <td class="center">${rows.length}</td>
-              <td class="num">${fmt0(mBasic)}</td>
-              <td class="num">${fmt0(mClp)}</td>
-              <td class="num">${fmt0(mClm)}</td>
-              <td class="num">${fmt0(mAllow)}</td>
-              <td class="num">${fmt0(mFood)}</td>
-              <td class="num">${fmt0(mEpf)}</td>
-              <td class="num">${fmt0(mEsi)}</td>
-              <td class="num net-val">${fmt0(mNet)}</td>
-            </tr>`;
+          gStaff += rows.length; gBasic += mBasic; gClp += mClp; gClm += mClm; gAllow += mAllow; gFood += mFood; gEpf += mEpf; gEsi += mEsi; gNet += mNet;
+          return `<tr><td class="center">${i + 1}</td><td><strong>${rec.month}</strong></td><td class="center">${rows.length}</td><td class="num">${fmt0(mBasic)}</td><td class="num">${fmt0(mClp)}</td><td class="num">${fmt0(mClm)}</td><td class="num">${fmt0(mAllow)}</td><td class="num">${fmt0(mFood)}</td><td class="num">${fmt0(mEpf)}</td><td class="num">${fmt0(mEsi)}</td><td class="num net-val">${fmt0(mNet)}</td></tr>`;
         }).join("")
       : `<tr><td colspan="11" class="center" style="color:var(--muted);">No saved salary months in ${state.activeYear}.</td></tr>`;
 
@@ -1107,18 +1270,17 @@
     const lines = keys.map((k, i) => {
       const rec = yearReports[k]; const days = numVal(rec.daysInMonth) || 30;
       let mBasic = 0, mClp = 0, mClm = 0, mAllow = 0, mFood = 0, mEpf = 0, mEsi = 0, mNet = 0;
-      (rec.rows || []).forEach(r => { const c = calcRow(r, days); mBasic += c.basic; mClp += c.clPlusAmt; mClm += c.clMinusAmt; mAllow += c.allowance; mFood += c.food; mEpf += c.epf; mEsi += c.esi; mNet += c.net; });
+      (rec.rows || []).forEach(r => { const c = calcRow(r, days); if (normalizeStaffStatus(r.status) !== "On Leave") mBasic += c.basic; mClp += c.clPlusAmt; mClm += c.clMinusAmt; mAllow += c.allowance; mFood += c.food; mEpf += c.epf; mEsi += c.esi; mNet += c.net; });
       return [i + 1, `"${rec.month}"`, (rec.rows || []).length, mBasic, mClp, mClm, mAllow, mFood, mEpf, mEsi, mNet].join(",");
     });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([[header, ...lines].join("\n")], { type: "text/csv" }));
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([[header, ...lines].join("\n")], { type: "text/csv" }));
     a.download = `Ledger_Report_${state.activeYear}.csv`; a.click();
   }
 
   function exportSalaryCSV() {
     const rows = state.draftSalary.rows || []; const days = numVal(state.draftSalary.daysInMonth) || 30;
-    const header = "SL,STAFF ID,NAME,SECTION,BASIC,CL+ AMT,CL- AMT,ALLOWANCE,FOOD,EPF,ESI,NET SALARY";
-    const lines = rows.map((s, i) => { const c = calcRow(s, days); return [i + 1, s.staffId, `"${s.name}"`, `"${s.section}"`, c.basic, c.clPlusAmt, c.clMinusAmt, c.allowance, c.food, c.epf, c.esi, c.net].join(","); });
+    const header = "SL,STAFF ID,NAME,SECTION,STATUS,BASIC,CL+ AMT,CL- AMT,ALLOWANCE,FOOD,EPF,ESI,NET SALARY";
+    const lines = rows.map((s, i) => { const c = calcRow(s, days); return [i + 1, s.staffId, `"${s.name}"`, `"${s.section}"`, normalizeStaffStatus(s.status), c.basic, c.clPlusAmt, c.clMinusAmt, c.allowance, c.food, c.epf, c.esi, c.net].join(","); });
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([[header, ...lines].join("\n")], { type: "text/csv" }));
     a.download = `Salary_${state.draftSalary.month}_${state.activeYear}.csv`; a.click();
   }
@@ -1146,7 +1308,12 @@
 
   function openMonthInViewer(monthKey) { switchTab("report"); switchReportSubtab("viewer"); document.getElementById("reportMonthSelect").value = monthKey; renderSelectedReport(); }
   function editSavedMonth(monthKey) { loadSavedMonthIntoSalary(monthKey); switchTab("salary"); }
-  function deleteSavedMonth(monthKey) { if (!confirm(`Delete saved report for ${monthKey} ${state.activeYear}?`)) return; delete state.savedReports[state.activeYear][monthKey]; saveState(); renderAll(); }
+  function deleteSavedMonth(monthKey) {
+    if (!confirm(`Delete saved report for ${monthKey} ${state.activeYear}?`)) return;
+    delete state.savedReports[state.activeYear][monthKey];
+    deleteMonthDocFromFirestore(state.activeYear, monthKey);
+    saveState(); renderAll();
+  }
 
   function renderReportTab() {
     renderSavedMonthsList();
@@ -1172,10 +1339,11 @@
       let tBasic = 0, tClp = 0, tClm = 0, tAllow = 0, tFood = 0, tEpf = 0, tEsi = 0, tNet = 0;
       const body = rows.map((s, i) => {
         const c = calcRow(s, days);
-        tBasic += c.basic; tClp += c.clPlusAmt; tClm += c.clMinusAmt; tAllow += c.allowance; tFood += c.food; tEpf += c.epf; tEsi += c.esi; tNet += c.net;
-        return `<tr><td class="center">${i + 1}</td><td class="center">${s.staffId}</td><td>${s.name}</td><td class="center">${s.section}</td><td class="num">${fmt0(c.basic)}</td><td class="num">${fmt0(c.clPlusAmt)}</td><td class="num">${fmt0(c.clMinusAmt)}</td><td class="num">${fmt0(c.allowance)}</td><td class="num">${fmt0(c.food)}</td><td class="num">${fmt0(c.epf)}</td><td class="num">${fmt0(c.esi)}</td><td class="num net-val">${fmt(c.net)}</td></tr>`;
+        if (normalizeStaffStatus(s.status) !== "On Leave") tBasic += c.basic;
+        tClp += c.clPlusAmt; tClm += c.clMinusAmt; tAllow += c.allowance; tFood += c.food; tEpf += c.epf; tEsi += c.esi; tNet += c.net;
+        return `<tr><td class="center">${i + 1}</td><td class="center">${s.staffId}</td><td>${s.name}</td><td class="center">${s.section}</td><td class="center">${statusBadgeHTML(s.status)}</td><td class="num">${fmt0(c.basic)}</td><td class="num">${fmt0(c.clPlusAmt)}</td><td class="num">${fmt0(c.clMinusAmt)}</td><td class="num">${fmt0(c.allowance)}</td><td class="num">${fmt0(c.food)}</td><td class="num">${fmt0(c.epf)}</td><td class="num">${fmt0(c.esi)}</td><td class="num net-val">${fmt(c.net)}</td></tr>`;
       }).join("");
-      container.innerHTML = `<div class="card"><div class="table-wrap"><table><thead><tr><th class="center">SL</th><th class="center">STAFF ID</th><th>NAME</th><th class="center">SECTION</th><th class="num">BASIC</th><th class="num">CL+</th><th class="num">CL-</th><th class="num">ALLOW</th><th class="num">FOOD (-)</th><th class="num">EPF (-)</th><th class="num">ESI (-)</th><th class="num">NET SALARY</th></tr></thead><tbody>${body}</tbody><tfoot><tr style="background:#e2e8f0;font-weight:800;"><td colspan="4" class="center">TOTAL</td><td class="num">${fmt0(tBasic)}</td><td class="num">${fmt0(tClp)}</td><td class="num">${fmt0(tClm)}</td><td class="num">${fmt0(tAllow)}</td><td class="num">${fmt0(tFood)}</td><td class="num">${fmt0(tEpf)}</td><td class="num">${fmt0(tEsi)}</td><td class="num net-val">${fmt(tNet)}</td></tr></tfoot></table></div></div>`;
+      container.innerHTML = `<div class="card"><div class="table-wrap"><table><thead><tr><th class="center">SL</th><th class="center">STAFF ID</th><th>NAME</th><th class="center">SECTION</th><th class="center">STATUS</th><th class="num">BASIC</th><th class="num">CL+</th><th class="num">CL-</th><th class="num">ALLOW</th><th class="num">FOOD (-)</th><th class="num">EPF (-)</th><th class="num">ESI (-)</th><th class="num">NET SALARY</th></tr></thead><tbody>${body}</tbody><tfoot><tr style="background:#e2e8f0;font-weight:800;"><td colspan="5" class="center">TOTAL</td><td class="num">${fmt0(tBasic)}</td><td class="num">${fmt0(tClp)}</td><td class="num">${fmt0(tClm)}</td><td class="num">${fmt0(tAllow)}</td><td class="num">${fmt0(tFood)}</td><td class="num">${fmt0(tEpf)}</td><td class="num">${fmt0(tEsi)}</td><td class="num net-val">${fmt(tNet)}</td></tr></tfoot></table></div></div>`;
     } else {
       const amountBuckets = [];
       rows.forEach(s => {
@@ -1205,7 +1373,7 @@
   function saveSchoolSettings() { state.schoolName = document.getElementById("setSchoolName").value.trim() || "KYHSS ATHAVANAD"; state.schoolAddress = document.getElementById("setSchoolAddress").value.trim(); saveState(); renderAll(); alert("School details saved."); }
   function addAcademicYear() { const val = normalizeYear(document.getElementById("newYearInput").value.trim()); if (!val) return; if (!state.years.includes(val)) state.years.push(val); state.activeYear = val; document.getElementById("newYearInput").value = ""; saveState(); renderAll(); }
   function exportBackupJSON() { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" })); a.download = "kyhss_salary_backup.json"; a.click(); }
-  function importBackupJSON(event) { const file = event.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = (e) => { try { const parsed = JSON.parse(e.target.result); if (parsed && Array.isArray(parsed.staff)) { state = normalizeImported(parsed); saveState(); renderAll(); alert("Backup restored."); } } catch (err) { alert("Invalid JSON."); } event.target.value = ""; }; reader.readAsText(file); }
+  function importBackupJSON(event) { const file = event.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = (e) => { try { const parsed = JSON.parse(e.target.result); if (parsed && Array.isArray(parsed.staff)) { state = normalizeImported(parsed); saveState(); pushAllToFirestore(false); renderAll(); alert("Backup restored & synced."); } } catch (err) { alert("Invalid JSON."); } event.target.value = ""; }; reader.readAsText(file); }
   function clearAllStaffAndStartFresh() { if (!confirm("Remove all current staff and start with an empty staff register?")) return; state.staff = []; state.draftSalary.rows = []; saveState(); renderAll(); }
 
   function renderAll() { renderYearDropdown(); renderHome(); renderStaffTable(); renderSalaryTab(); renderCautionTab(); renderLedgerReport(); renderReportTab(); renderSettings(); }
